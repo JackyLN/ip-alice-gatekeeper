@@ -1,0 +1,25 @@
+{
+  "name": "@gatekeeper/database",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "generate": "prisma generate",
+    "setup": "prisma migrate deploy && node dist/seed.js"
+  },
+  "dependencies": {
+    "@gatekeeper/contracts": "workspace:*",
+    "@gatekeeper/shared": "workspace:*",
+    "prisma": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "pg": "8.23.1"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  }
+}

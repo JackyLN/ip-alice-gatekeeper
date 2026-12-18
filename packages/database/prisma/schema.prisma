@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  importFileExtension = "js"
+  generatedFileExtension = "ts"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PolicyState {
+  DRAFT
+  PUBLISHED
+}
+
+enum ProcessingKind {
+  INFRASTRUCTURE_SMOKE
+  CLASSIFICATION
+}
+
+enum ProcessingStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum BusinessLabel {
+  VIOLATING
+  ALLOWED
+  NEEDS_REVIEW
+}
+
+model DatasetImport {
+  id          String   @id
+  revision    String
+  checksum    String
+  sourceCount Int
+  count       Int
+  importedAt  DateTime @default(now())
+}
+
+model JobPosting {
+  id          String            @id @default(dbgenerated("(gen_random_uuid())::text"))
+  source      String
+  sourceId    String
+  createdAt   DateTime          @default(now())
+  revisions   PostingRevision[]
+
+  @@unique([source, sourceId])
+}
+
+model PostingRevision {
+  id         String                 @id @default(dbgenerated("(gen_random_uuid())::text"))
+  postingId  String
+  revision   Int
+  fields     Json
+  sourceHash String
+  createdAt  DateTime               @default(now())
+  posting    JobPosting             @relation(fields: [postingId], references: [id], onDelete: Restrict)
+  jobs       ProcessingJob[]
+  results    ClassificationResult[]
+
+  @@unique([postingId, revision])
+  @@unique([postingId, sourceHash])
+}
+
+model Policy {
+  id              String          @id @default(dbgenerated("(gen_random_uuid())::text"))
+  slug            String          @unique
+  activeVersionId String?
+  activeVersion   PolicyVersion?  @relation("ActivePolicyVersion", fields: [id, activeVersionId], references: [policyId, id], onDelete: Restrict, onUpdate: Restrict)
+  versions        PolicyVersion[] @relation("PolicyVersions")
+
+  @@unique([id, activeVersionId])
+}
+
+model PolicyVersion {
+  id           String                 @id @default(dbgenerated("(gen_random_uuid())::text"))
+  policyId     String
+  version      String
+  title        String
+  description  String
+  exceptions   String[]
+  state        PolicyState            @default(DRAFT)
+  draftRevision Int                   @default(1)
+  contentHash  String?
+  createdAt    DateTime               @default(now())
+  publishedAt  DateTime?
+  policy       Policy                 @relation("PolicyVersions", fields: [policyId], references: [id], onDelete: Restrict)
+  activeFor    Policy?                @relation("ActivePolicyVersion")
+  sections     PolicySection[]
+  jobs         ProcessingJob[]
+  results      ClassificationResult[]
+  evaluations  EvaluationRun[]
+
+  @@unique([policyId, version])
+  @@unique([policyId, id])
+}
+
+model PolicySection {
+  id        String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  versionId String
+  key       String
+  position  Int
+  title     String
+  rule      String
+  version   PolicyVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+
+  @@unique([versionId, key])
+  @@unique([versionId, position])
+}
+
+model ModelConfiguration {
+  id          String                 @id @default(dbgenerated("(gen_random_uuid())::text"))
+  fingerprint String                 @unique
+  provider    String
+  model       String
+  prompt      String
+  settings    Json
+  jobs        ProcessingJob[]
+  results     ClassificationResult[]
+  evaluations EvaluationRun[]
+}
+
+model ProcessingJob {
+  id                 String                 @id @default(dbgenerated("(gen_random_uuid())::text"))
+  kind               ProcessingKind
+  status             ProcessingStatus       @default(PENDING)
+  postingRevisionId  String?
+  policyVersionId    String?
+  configurationId    String?
+  attemptsMade       Int                    @default(0)
+  errorCode          String?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  finishedAt         DateTime?
+  revision           PostingRevision?       @relation(fields: [postingRevisionId], references: [id], onDelete: Restrict)
+  policyVersion      PolicyVersion?         @relation(fields: [policyVersionId], references: [id], onDelete: Restrict)
+  configuration      ModelConfiguration?    @relation(fields: [configurationId], references: [id], onDelete: Restrict)
+  attempts           ClassificationAttempt[]
+  result             ClassificationResult?
+
+  @@index([kind, status, createdAt])
+  @@unique([id, postingRevisionId, policyVersionId, configurationId])
+}
+
+model ClassificationAttempt {
+  id         String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  jobId      String
+  number     Int
+  startedAt  DateTime
+  finishedAt DateTime?
+  latencyMs  Int?
+  inputTokens Int?
+  outputTokens Int?
+  costUsd    Decimal?      @db.Decimal(12, 8)
+  errorCode  String?
+  job        ProcessingJob @relation(fields: [jobId], references: [id], onDelete: Restrict)
+
+  @@unique([jobId, number])
+}
+
+model ClassificationResult {
+  id                String             @id @default(dbgenerated("(gen_random_uuid())::text"))
+  jobId             String             @unique
+  postingRevisionId String
+  policyVersionId   String
+  configurationId   String
+  label             BusinessLabel
+  policySections    String[]
+  evidence          Json
+  rationale         String
+  confidence        Float
+  createdAt         DateTime           @default(now())
+  job               ProcessingJob      @relation(fields: [jobId, postingRevisionId, policyVersionId, configurationId], references: [id, postingRevisionId, policyVersionId, configurationId], onDelete: Restrict)
+  revision          PostingRevision    @relation(fields: [postingRevisionId], references: [id], onDelete: Restrict)
+  policyVersion     PolicyVersion      @relation(fields: [policyVersionId], references: [id], onDelete: Restrict)
+  configuration     ModelConfiguration @relation(fields: [configurationId], references: [id], onDelete: Restrict)
+
+  @@unique([jobId, postingRevisionId, policyVersionId, configurationId])
+  @@unique([postingRevisionId, policyVersionId, configurationId])
+  @@index([policyVersionId, label, createdAt])
+  @@index([policySections], type: Gin)
+}
+
+model EvaluationRun {
+  id              String             @id @default(dbgenerated("(gen_random_uuid())::text"))
+  datasetRevision String
+  partitionHash   String
+  codeRevision    String
+  policyVersionId String
+  configurationId String
+  status          ProcessingStatus   @default(PENDING)
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  metrics         Json?
+  policyVersion   PolicyVersion      @relation(fields: [policyVersionId], references: [id], onDelete: Restrict)
+  configuration   ModelConfiguration @relation(fields: [configurationId], references: [id], onDelete: Restrict)
+  results         EvaluationResult[]
+}
+
+model EvaluationResult {
+  id          String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  runId       String
+  sourceId    String
+  label       BusinessLabel?
+  errorCode   String?
+  latencyMs   Int?
+  costUsd     Decimal?      @db.Decimal(12, 8)
+  run         EvaluationRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+
+  @@unique([runId, sourceId])
+}

@@ -1,0 +1,13 @@
+pnpm-lock.yaml
+assignment/
+evaluation/datasets/
+**/dist/
+**/.next/
+**/*.tsbuildinfo
+packages/database/prisma/migrations/
+test-results/
+playwright-report/
+packages/database/src/generated/
+apps/web/next-env.d.ts
+evaluation/fixed-evaluation-ids.json
+*.md

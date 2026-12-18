@@ -1,0 +1,169 @@
+name: gatekeeper
+
+x-database-environment: &database-environment
+  DATABASE_URL: postgresql://gatekeeper:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/gatekeeper
+
+x-backend-environment: &backend-environment
+  <<: *database-environment
+  REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379/0
+  NODE_ENV: production
+
+services:
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      INTERNAL_API_URL: http://api:3001
+    ports:
+      - '${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-3000}:3000'
+    networks: [edge, web-api]
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+
+  api:
+    build:
+      context: .
+      target: api
+    environment: *backend-environment
+    networks: [web-api, data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3001/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    build:
+      context: .
+      target: worker
+    environment: *backend-environment
+    networks: [data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    init: true
+    stop_grace_period: 20s
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3002/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment: *database-environment
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  data-import:
+    profiles: [tools]
+    build:
+      context: .
+      target: data-import
+    environment: *database-environment
+    networks: [data]
+    # Match the host owner for the owner-only dataset files.
+    user: '${DATA_UID:-1000}:${DATA_GID:-1000}'
+    volumes:
+      - type: bind
+        source: ./evaluation/fixed-evaluation-ids.json
+        target: /repo/evaluation/fixed-evaluation-ids.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./evaluation/datasets/dev/pool.jsonl
+        target: /repo/evaluation/datasets/dev/pool.jsonl
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  postgres:
+    image: postgres:18.7-bookworm
+    environment:
+      POSTGRES_USER: gatekeeper
+      POSTGRES_DB: gatekeeper
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres:/var/lib/postgresql
+    networks: [data]
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U gatekeeper -d gatekeeper']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:8.2.13-bookworm
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    command:
+      [
+        'sh',
+        '-ec',
+        'exec redis-server --appendonly yes --maxmemory-policy noeviction --requirepass "$$REDISCLI_AUTH"',
+      ]
+    volumes:
+      - redis:/data
+    networks: [data]
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  postgres:
+  redis:
+
+networks:
+  edge:
+  web-api:
+    internal: true
+  data:
+    internal: true

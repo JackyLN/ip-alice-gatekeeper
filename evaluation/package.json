@@ -1,0 +1,18 @@
+{
+  "name": "@gatekeeper/evaluation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepare-data": "pnpm --workspace-root build:packages && pnpm build && node dist/prepare.js",
+    "import-data": "node dist/import.js"
+  },
+  "dependencies": {
+    "@gatekeeper/contracts": "workspace:*",
+    "@gatekeeper/database": "workspace:*",
+    "csv-parse": "6.1.0",
+    "@gatekeeper/shared": "workspace:*",
+    "@gatekeeper/ai-harness": "workspace:*"
+  }
+}

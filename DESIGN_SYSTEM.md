@@ -1,0 +1,27 @@
+# Gatekeeper design system
+
+A light analyst workspace with compact tables, a slate navigation rail, deliberate typography and a prominent reading area. Use an original wordmark, restrained visual hierarchy and familiar controls. Browser review of the Hanoi portal informed heading hierarchy and content alignment. Metronic Demo 1 informed the compact sidebar, active states and spacing around operational controls. Use original compositions and assets. [Hanoi portal](https://demo.congdoan.xinivia.xyz/) · [Metronic Demo 1](https://keenthemes.com/metronic/tailwind/demo1/)
+
+## Tokens
+
+| Role | Value |
+| --- | --- |
+| Typeface | Inter with system sans fallback. Use tabular figures for IDs and metrics. |
+| Type scale | 12/16 secondary metadata, 14/20 controls and tables, 16/26 posting copy, 20/28 section title, 26/34 page title. |
+| Spacing and radius | 4, 8, 12, 16, 24, 32, 48 px spacing. 6 px controls and 8 px panels. |
+| Canvas and surfaces | `#F8FAFC` canvas, `#FFFFFF` surfaces, `#E2E8F0` separators. |
+| Text and controls | `#0F172A` main text, `#475569` secondary text, `#233650` primary action, `#2563EB` focus outline, `#64748B` visible control border where needed. |
+| Allowed | `#065F46` on `#D1FAE5` with “Allowed”. |
+| Violating | `#991B1B` on `#FEE2E2` with “Violating”. |
+| Needs review | `#92400E` on `#FEF3C7` with “Needs review”. |
+| Processing | `#1E40AF` on `#DBEAFE` with “Processing”. |
+| Technical failure | `#6B21A8` on `#F3E8FF` with “Processing failed” and an error icon. |
+
+## Components and layout
+
+- Use a collapsible navigation rail with active state and skip link. Ship Postings, Policies and Evaluation as their corresponding journeys become functional. Use a saved review filter in Postings initially. Add a jobs route once actionable progress and failures are available.
+- Use 44 px target table rows, sticky column headings where the scroll region supports them, URL-backed filters, labels for search and selection, a clear-all action and explicit batch scope. Keep job title, status and controls visible at narrower widths.
+- Keep posting detail in two columns on desktop. Place section names and verified quote links in the decision panel. Link a quote to its labeled occurrence in the reading area, scroll it into view, and make keyboard focus apparent. Keep the original text readable without highlighting. Stack the panel and reading area on smaller widths with jump links.
+- Use explicit form labels, helper and error text associated with inputs, text buttons for primary actions and accessible names for icon-only controls. Present a section-based draft editor and a diff before publishing. Announce success and place focus on the new version heading or relevant error.
+- Show metrics with sample size and provenance. A confusion matrix should work as a native table. Charts require text or tabular equivalents. Use contextual empty, loading, error and permission states, with a retry action where it can recover.
+- At 768 px use collapsed navigation and prioritize primary table columns. At 1024 px use a split investigation layout where room permits. Check 375, 768 and 1440 px widths. Support keyboard-only workflows, visible focus, reduced motion, 200% zoom, and WCAG 2.2 AA contrast and target sizing. Validate with automated and manual checks.

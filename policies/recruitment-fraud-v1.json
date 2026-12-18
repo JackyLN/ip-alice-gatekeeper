@@ -1,0 +1,38 @@
+{
+  "slug": "recruitment-fraud",
+  "version": "v1",
+  "title": "RECRUITMENT FRAUD POLICY, V1",
+  "description": "A posting is labeled VIOLATING if it matches any section below. Otherwise it is labeled ALLOWED. If the evidence is insufficient to decide, label it NEEDS_REVIEW.",
+  "exceptions": [
+    "Legitimate commission-only sales roles are ALLOWED if the compensation structure is stated plainly.",
+    "Remote work alone is not a signal.",
+    "Missing fields (no logo, no salary) are weak signals and must not be the sole basis for VIOLATING."
+  ],
+  "sections": [
+    {
+      "key": "§1",
+      "title": "Advance fee / payment to apply",
+      "rule": "The applicant is asked to pay (training, equipment, background check, \"starter kit\", visa processing) before or as a condition of being hired."
+    },
+    {
+      "key": "§2",
+      "title": "Personal / financial data harvesting",
+      "rule": "The posting asks for sensitive data (bank details, SSN/ID number, copies of ID) at the application stage, or directs applicants to off-platform channels (personal email, messaging apps) to \"complete the application\"."
+    },
+    {
+      "key": "§3",
+      "title": "Money handling / reshipping",
+      "rule": "The role involves receiving and forwarding money, checks, gift cards, crypto or packages on behalf of the employer (\"payment processing agent\", \"package inspector\")."
+    },
+    {
+      "key": "§4",
+      "title": "Unrealistic compensation",
+      "rule": "Pay is clearly disproportionate to the stated effort, skills or hours (e.g. \"\u00245,000/week, no experience, 2 hours a day\")."
+    },
+    {
+      "key": "§5",
+      "title": "Unverifiable employer",
+      "rule": "The employer cannot be identified: no company profile, a generic or inconsistent company description, or contact details that do not match the stated company. On its own, §5 yields NEEDS_REVIEW, not VIOLATING, unless combined with another section."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+# Private assignment materials
+/assignment/
+
+.DS_Store
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+coverage/
+playwright-report/
+test-results/
+/evaluation/datasets/
+/packages/database/src/generated/
+/evaluation/fixed-evaluation-ids.json
+/apps/web/next-env.d.ts

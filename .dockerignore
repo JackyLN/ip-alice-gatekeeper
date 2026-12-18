@@ -1,0 +1,16 @@
+.git
+**/node_modules
+**/dist
+**/.next
+**/*.tsbuildinfo
+.env
+.env.*
+!.env.example
+assignment/
+evaluation/datasets/
+coverage/
+test-results/
+playwright-report/
+packages/database/src/generated/
+evaluation/fixed-evaluation-ids.json
+apps/web/next-env.d.ts

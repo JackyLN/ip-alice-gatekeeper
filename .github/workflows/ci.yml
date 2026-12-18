@@ -1,0 +1,36 @@
+name: Foundation checks
+on: [push, pull_request]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      POSTGRES_PASSWORD: ci-only-postgres
+      REDIS_PASSWORD: ci-only-redis
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: npm install --global --allow-scripts=pnpm pnpm@12.29.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: docker compose config --quiet
+      - run: docker compose -f docker-compose.yml -f tests/compose.integration.yml up --build --detach --wait
+      - name: API and queue integration
+        run: |
+          bind=$(docker compose -f docker-compose.yml -f tests/compose.integration.yml port api 3001)
+          GATEKEEPER_TEST_API_URL="http://$bind" pnpm test:integration
+      - name: Database publication invariants
+        run: docker compose exec -T postgres psql -U gatekeeper -d gatekeeper < tests/database.integration.sql
+      - name: Browser verification
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
+      - if: always()
+        run: docker compose ps -a
