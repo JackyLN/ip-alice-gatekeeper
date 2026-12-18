@@ -1,3 +1,4 @@
+import { resumedObservations } from './resume-development.js'
 import { readFile } from 'node:fs/promises'
 import type { LabelingOutcome } from '@gatekeeper/ai-harness'
 import { loadDevelopmentPostings } from './dataset.js'
@@ -10,6 +11,7 @@ type Observation = {
   stage: string
   strategy: 'groq-only' | 'openai-only' | 'hybrid'
   version: string
+  externalWaitMs?: number
   outcome: LabelingOutcome
   headers: {
     provider: string
@@ -22,6 +24,7 @@ type Joined = {
   gold: Gold
   outcome: LabelingOutcome
   reason?: string
+  externalWaitMs?: number
 }
 const endpoints = ['groq-only', 'openai-only'] as const
 const labels = ['ALLOWED', 'VIOLATING', 'NEEDS_REVIEW', 'FAILED'] as const
@@ -51,6 +54,9 @@ const rows = (await read(path))
   .trim()
   .split('\n')
   .map((l) => JSON.parse(l))
+const resumed = process.argv.includes('--include-phase-5')
+  ? await resumedObservations()
+  : undefined
 const observations = rows.filter(
   (r) =>
     r.kind === 'outcome' &&
@@ -63,6 +69,7 @@ const observations = rows.filter(
       )
     ),
 ) as Observation[]
+if (resumed) observations.push(...(resumed.observations as Observation[]))
 const meta = rows.find((r) => r.kind === 'metadata')
 const manifest = JSON.parse(await read('phase-2b-preflight.json'))
 if (meta.manifestId !== manifest.manifestId)
@@ -109,7 +116,12 @@ const byModel = (
   ids: string[],
   truth = gold,
 ): Joined[] =>
-  ids.map((id) => ({ id, gold: truth.get(id)!, outcome: map.get(id)!.outcome }))
+  ids.map((id) => ({
+    id,
+    gold: truth.get(id)!,
+    outcome: map.get(id)!.outcome,
+    externalWaitMs: map.get(id)!.externalWaitMs,
+  }))
 function score(joined: Joined[], planned: number, replay = false) {
   const matrix = Object.fromEntries(
     ['legitimate', 'fraud'].map((key, i) => [
@@ -154,6 +166,16 @@ function score(joined: Joined[], planned: number, replay = false) {
   const n = joined.length
   return {
     observed: n,
+    ...(resumed && {
+      unresolved: joined.filter(
+        (a) => a.outcome.trace.executionId === 'unresolved-dispatch',
+      ).length,
+      technicalFailureRate: frac(f.FAILED + l.FAILED, n),
+      evidenceFailureRatePerDispatch: frac(evidenceFailures, attempts.length),
+      missingPricedUsage: attempts.filter(
+        (attempt) => attempt.cost.status === 'unavailable',
+      ).length,
+    }),
     planned,
     notStarted: planned - n,
     matrix,
@@ -208,10 +230,29 @@ function score(joined: Joined[], planned: number, replay = false) {
       : {
           provider: timing(attempts.flatMap((a) => a.providerLatencyMs ?? [])),
           admission: timing(attempts.flatMap((a) => a.admissionWaitMs ?? [])),
+          ...(resumed && {
+            schedulingWait: timing(
+              joined.flatMap(({ externalWaitMs }) => externalWaitMs ?? []),
+            ),
+            schedulingToOutcome: timing(
+              joined.flatMap(({ externalWaitMs, outcome }) =>
+                externalWaitMs === undefined ||
+                outcome.trace.executionId === 'unresolved-dispatch'
+                  ? []
+                  : [externalWaitMs + outcome.trace.latencyMs],
+              ),
+            ),
+          }),
           validation: timing(
             attempts.flatMap((a) => a.validationLatencyMs ?? []),
           ),
-          endToEnd: timing(joined.map((a) => a.outcome.trace.latencyMs)),
+          endToEnd: timing(
+            joined.flatMap((a) =>
+              a.outcome.trace.executionId === 'unresolved-dispatch'
+                ? []
+                : [a.outcome.trace.latencyMs],
+            ),
+          ),
         },
     usagePricedUsd: usd,
     usdPerThousand: frac(usd * 1000, n),

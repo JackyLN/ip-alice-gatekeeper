@@ -6,6 +6,7 @@ import {
   createInferenceBudget,
   createLiveLabelingRun,
   diagnosticPromptVersion,
+  observablePostingRisk as benchmarkRisk,
   promptVersion,
   readLiveConfiguration,
   tokenReservation,
@@ -60,24 +61,7 @@ const estimate = (
   )
 const expectedLabel = (outcome: LabelingOutcome) =>
   outcome.state === 'classified' ? outcome.decision.label : 'FAILED'
-export function benchmarkRisk(posting: LabelingPosting) {
-  const p = posting.fields.company_profile?.trim() ?? ''
-  const text = [
-    posting.fields.description,
-    posting.fields.requirements,
-    posting.fields.benefits,
-  ].join(' ')
-  return [
-    ...(!p || /^#URL_[\da-f]+#$/iu.test(p)
-      ? ['missing-or-placeholder-employer-profile']
-      : []),
-    ...(/\b(?:application fee|training fee|starter kit|bank details|social security number|right to work|gift cards?|forward (?:checks|funds|packages)|reship(?:ping)?)\b/iu.test(
-      text,
-    )
-      ? ['payment-identity-or-forwarding-language']
-      : []),
-  ]
-}
+export { benchmarkRisk }
 
 async function main() {
   const option = process.argv[2]

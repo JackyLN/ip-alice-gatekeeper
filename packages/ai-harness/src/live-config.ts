@@ -1,4 +1,8 @@
-import type { ExecutionBudget, PolicyResolver } from './agent.js'
+import type {
+  ExecutionBudget,
+  LabelingAgentOptions,
+  PolicyResolver,
+} from './agent.js'
 import { createLabelingAgent } from './agent.js'
 import { createInferenceBudget } from './inference-budget.js'
 import type { ProviderRunLimits } from './inference-budget.js'
@@ -191,6 +195,8 @@ export function createLiveLabelingRun(options: {
   resolvePolicy: PolicyResolver
   fetch?: typeof globalThis.fetch
   sharedBudget?: ReturnType<typeof createInferenceBudget>
+  reserve?: LabelingAgentOptions['reserve']
+  retainAttemptDecisions?: boolean
 }) {
   const { config, ceilingUsd, resolvePolicy, fetch } = options
   const build = (providerConfig: ProviderConfig) => {
@@ -233,14 +239,14 @@ export function createLiveLabelingRun(options: {
     promptVersion: options.promptVersion,
     budget: config.budget,
     resolvePolicy,
-    reserve: budget.reserve,
+    reserve: options.reserve ?? budget.reserve,
     estimateInputTokens: (prompt, provider) => {
       // The harness supplies the serialized prompt in the estimator.
       if (!provider.capabilities.maxInputTokens)
         throw new Error('Missing input-token reservation cap')
       return tokenReservation(Buffer.byteLength(JSON.stringify(prompt)))
     },
-    retainAttemptDecisions: true,
+    retainAttemptDecisions: options.retainAttemptDecisions ?? true,
     escalation:
       config.strategy === 'hybrid' && openai
         ? {

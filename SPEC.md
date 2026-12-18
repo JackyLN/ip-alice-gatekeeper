@@ -2,7 +2,7 @@
 
 Gatekeeper helps a Trust & Safety analyst decide whether a job ad complies with the current recruitment fraud policy. The analyst browses and filters postings, investigates exact evidence and uncertainty, and compares the effect of a policy publication. A marketplace caller submits ads and retrieves results. A policy editor drafts and publishes changes, and an operator manages processing and offline evaluations.
 
-The local ALICE assignment is authoritative. P0 rows below are employer requirements unless marked **project**. P1 rows are agreed project scope after the core journey. P2 covers optional enhancements. Phase 1 implements the foundation and Phase 2 implements the standalone harness and provider integration described in [PLANS.md](PLANS.md). The table specifies final acceptance.
+The local ALICE assignment is authoritative. P0 rows below are employer requirements unless marked **project**. P1 rows are agreed project scope after the core journey. P2 covers optional enhancements. Phase 4 adds the analyst application and same-origin browser session over the Phase 3 API and BullMQ worker. [Roadmap](PLANS.md) The table specifies final acceptance.
 
 ## Requirement coverage and acceptance
 
@@ -36,18 +36,9 @@ The external result is `{job_id, label, policy_sections, evidence, rationale, co
 
 ## API and analyst paths
 
-Use shared OpenAPI-described Zod contracts, bounded payloads, cursor pagination and uniform errors with an error code and request ID. No gold labels in operational endpoints. Assume a single analyst workspace with authenticated session and a role check for publishing. Apply same-origin and CSRF protections to mutations, rate and spend limits to paid actions, and authenticated access to evidence and errors.
+The implemented single-workspace API uses scoped bearer tokens, four cumulative roles, cursor pagination and shared Zod schemas for bounded requests and OpenAPI. Role checks precede business operations. The API limits submitted items per actor and provider admission limits live requests across workers. Operational endpoints expose gold-free posting fields and stored evaluation aggregates. The analyst UI uses HTTP-only signed sessions and same-origin mutation checks. The backend verifies each actor and permission. [API contracts](docs/api.md)
 
-| Proposed route | Behavior |
-| --- | --- |
-| `POST /postings`, `POST /postings/batch` | Import or submit, accept an idempotency key, return 202 and a status location. Reusing a key with a different body returns 409. |
-| `GET /postings`, `GET /postings/:id`, `GET /postings/:id/classifications` | Browse, filter and retrieve source text and decision history. Table and detail agree on snapshot and status. |
-| `GET /policies`, `GET /policies/:id/versions`, `GET /policies/:id/versions/:version` | Show active, draft and historical policy versions. |
-| `POST /policies/:id/drafts`, `PATCH /policies/:id/drafts/:draftId`, `POST /policies/:id/drafts/:draftId/publish` | Create, edit and publish with revision checks and immutable snapshots. |
-| `POST /classifications/reclassify`, `GET /jobs/:id` | Enqueue an authorized scoped job and inspect processing or batch progress. |
-| `GET /evaluation/runs`, `GET /evaluation/runs/:id` | Inspect published run reports and metrics. Official benchmark execution uses a restricted CLI path. |
-
-The core analyst journey is posting list → filtered rows → split-view detail → evidence location. The policy journey is active version → draft → review diff and publish → rerun a sample → compare historical decisions. Review status remains visible with text. The evaluation view shows measured metrics and error examples only when a report is available.
+The analyst browses server-filtered postings, inspects exact evidence in the split view, and opens the original revision for a historical decision. The policy journey is active version → draft → review diff and publish → rerun a sample → compare historical decisions. Review status remains visible with text. The evaluation view shows measured metrics and error examples only when a report is available.
 
 ## Data and reliability
 
@@ -60,6 +51,8 @@ erDiagram
     PostingRevision o|--o{ ProcessingJob : submitted
     PolicyVersion o|--o{ ProcessingJob : pinned
     ModelConfiguration o|--o{ ProcessingJob : configured
+    ClassificationSubmission ||--o{ SubmissionItem : groups
+    ProcessingJob ||--o{ SubmissionItem : shares
     ProcessingJob ||--o{ ClassificationAttempt : attempts
     ProcessingJob ||--o| ClassificationResult : records
     PostingRevision ||--o{ ClassificationResult : grounds
@@ -79,8 +72,8 @@ erDiagram
 
 The Phase 1 schema stores gold-free source fields as JSON on immutable posting revisions. Published policies and sections are guarded in PostgreSQL. Composite foreign keys require each result to match the revision, policy and configuration pinned by its job. Standalone infrastructure jobs have null classification references and cannot create classification results. The evaluation tables are empty.
 
-Store source keys uniquely, index by label, section, version, status and time for listing, and constrain final results by revision, policy snapshot and execution configuration. Record costs, timings and sanitized validation states on attempts. Use parent batch jobs with child items. Keep official row-level evaluation outputs in a restricted store and export selected report artifacts for the UI. Add analyst reviews only if implemented. Use ordered Prisma migrations and a single coordinated migration run before dependents start. Seed idempotently.
+Store source keys uniquely, index by label, section, version, status and time for listing, and constrain final results by revision, policy snapshot and execution configuration. Record costs, timings and sanitized validation states on attempts. Use submission groups with item records referencing shared processing jobs. Keep official row-level evaluation outputs in a restricted store and export selected report artifacts for the UI. Add analyst reviews only if implemented. Use ordered Prisma migrations and a single coordinated migration run before dependents start. Seed idempotently.
 
-Use PostgreSQL as durable state, with dispatch state recorded in the same transaction as submission. Dispatchers claim pending jobs with bounded leases and deterministic BullMQ IDs. Reconcile stale queued or running rows after interruption and guard concurrent writes with an execution lease and database uniqueness. A crash after sending to the model may incur additional provider charges. Worker termination stops new work and drains or lets leases recover. Separate live, batch, backfill and evaluation workloads with reserved live capacity and provider budgets. Store identifiers in queue data. Retry transient failures with bounded exponential backoff and jitter. Surface exhausted work for operator triage. Handle invalid input before enqueue, reject stale policy edits, and keep technical status distinct from the classification lifecycle.
+PostgreSQL stores the durable dispatch marker in the same transaction as job submission. A bounded reconciler publishes identifiers with deterministic BullMQ job IDs. It republishes stale queued records and recovers expired running leases. The terminal state, attempt and result commit in one fenced transaction. A worker interrupted after a provider accepts a request may spend again on replay. Provider admission durably reserves each attempt against independent provider ceilings and preserves live headroom. Live, batch and backfill use separate queues. Evaluation remains an isolated offline workflow. Surface exhausted work as a technical failure with no business label. [Phase 3 plan](docs/plans/phase-3-backend.md)
 
 Use [EVALUATION.md](EVALUATION.md) for scoring and holdout isolation, [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for UI acceptance and [PLANS.md](PLANS.md) for phase gates.

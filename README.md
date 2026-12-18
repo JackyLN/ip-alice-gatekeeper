@@ -1,6 +1,6 @@
 # Gatekeeper
 
-Gatekeeper is a policy-driven Trust & Safety workspace for job marketplaces. It includes a system status page, API, worker, published policy v1, EMSCAD development data tooling, and a standalone labeling harness with a mock-only CLI.
+Gatekeeper is a policy-driven Trust & Safety workspace for job marketplaces. It includes a status page, authenticated classification and policy API, asynchronous worker, published policy v1, and isolated EMSCAD development and evaluation tooling.
 
 ## Run locally
 
@@ -13,7 +13,33 @@ docker compose up --build
 
 Open [Gatekeeper](http://127.0.0.1:3000/). The initial dataset count is zero until an import completes. Configure port and bind address with [.env.example](.env.example). PostgreSQL, Redis, the API and the worker use private networks. The migration service applies pending migrations and seeds v1 before application services start. PostgreSQL and Redis use named volumes. `docker compose down` stops the stack and preserves both volumes.
 
-For a Git-based Coolify stack, use the root build context and `docker-compose.yml`. Set the required secrets in Coolify and route the web domain to port 3000 on the web service. Internal services need no domains or host ports. Adjust the web port mapping to suit the server's proxy configuration. The status page shows infrastructure and aggregate data. Add demo authentication before deploying analyst or inference functionality. Coolify deployment remains untested.
+For a Git-based Coolify stack, use the root build context and `docker-compose.yml`. Set the required secrets in Coolify and route the web domain to port 3000 on the web service. Internal services need no domains or host ports. Adjust the web port mapping to suit the server's proxy configuration. The status page shows infrastructure and aggregate data. The status page uses the foundation endpoints. Analyst access and the API roles are documented in [Backend API](docs/api.md). Coolify deployment remains untested.
+
+## Analyst workspace
+
+Open `/workspace` for the analyst application. The system status page remains at `/`. The workspace covers posting searches, exact evidence investigation, review, policy editing and publishing, backfills, processing and evaluation.
+
+Add individual accounts in the private Compose environment before using browser login. Generate a distinct API token and sign-in key per account with `openssl rand -hex 32`, and hash each with SHA-256. Configure `GATEKEEPER_API_CREDENTIALS` with entries containing `actor`, `role` and the API token's `sha256`. Configure `GATEKEEPER_WEB_ACCOUNTS` with the same `actor`, the sign-in key's `passwordSha256` and the original API `token`. Use a 32-byte hex `GATEKEEPER_SESSION_KEY` for signing. The account and sign-in key are the credentials a user enters in the browser. Use a different identity and token for each analyst or publisher.
+
+Local loopback HTTP needs no public origin configuration. On an HTTPS proxy, set `GATEKEEPER_WEB_ORIGIN` to the exact public origin, without a path. Session cookies are HTTP-only, SameSite Strict and Secure under HTTPS. Sessions expire after eight hours. Rotate the account's sign-in key, backend token, or signing key to invalidate existing cookies. Logout removes the browser cookie. See [Backend and browser session contract](docs/api.md).
+
+The isolated mock verification command `pnpm test:phase3` also runs the authenticated Phase 4 browser journey and writes screenshots to `test-results/phase4-screenshots/`. It creates and discards test credentials and volumes.
+
+## Phase 3 backend and policy demo
+
+The base Compose stack runs in mock mode. Configure the API's token digests as described in [Backend API](docs/api.md). For local API access, use the loopback-only overlay. Its worker also enables deterministic failure fixtures for integration tests.
+
+```sh
+docker compose -f docker-compose.yml -f tests/compose.integration.yml up --build -d --wait
+bind=$(docker compose -f docker-compose.yml -f tests/compose.integration.yml port api 3001)
+GATEKEEPER_API_URL="http://$bind" pnpm demo:policy
+```
+
+Export `GATEKEEPER_PUBLISHER_TOKEN` privately before running the demo. The command creates one synthetic posting, classifies it under v1, publishes a draft with a new §6, and reruns the posting as a publisher backfill. The new rule covers mandatory paid job-directory subscriptions after probation. The mock returns `ALLOWED` under v1 and `VIOLATING` under v2 with exact evidence. Both decisions remain available. Use a fresh local stack or a unique `GATEKEEPER_DEMO_POLICY_VERSION` for each run. The demo changes the active policy on the target stack.
+
+For separately approved live inference, use `docker-compose.live.yml` with the base Compose file. It adds worker-only egress and provider keys. Set a common `CLASSIFICATION_BUDGET_ID` across all worker replicas and approved per-provider ceilings. `CLASSIFICATION_STRATEGY` selects `openai-only`, `groq-only` or `hybrid`. The provisional reference uses OpenAI GPT-6.2 Sol, low effort, `recruitment-labeling-2`, strict exact evidence and disabled escalation. This is the default strategy when live mode is explicitly enabled. Supported hybrid switches are review, technical fallback, validation fallback and observable risk escalation.
+
+The separate live demonstration command is `GATEKEEPER_APPROVED_LIVE_DEMO=1 pnpm demo:policy --live` against an authorized live-configured instance. The script checks the runtime mode and prints the observed labels, including when the model does not change its decision. Its output requires independent policy adjudication.
 
 ## Prepare and import data
 
@@ -41,7 +67,14 @@ pnpm build
 docker compose config --quiet
 ```
 
-Start a local integration run with a loopback-only, dynamically allocated API port. Use the same Compose files to get the port. These tests enqueue infrastructure jobs covering success, retry and exhausted failure.
+Run the complete Phase 3 integration suite on a fresh isolated Compose project. The script generates temporary test credentials, verifies the v1 status page, runs database and backend tests, demonstrates v2 through the CLI, checks persistence after restart, then runs the analyst browser tests and removes its project and volumes.
+
+```sh
+pnpm exec playwright install chromium
+pnpm test:phase3
+```
+
+The foundation-only commands below remain available for an existing v1 stack.
 
 ```sh
 docker compose -f docker-compose.yml -f tests/compose.integration.yml up --build --detach --wait
@@ -64,7 +97,7 @@ After building, the API and worker can run independently using `pnpm --filter @g
 - [Production design](DESIGN.md) and [UI design system](DESIGN_SYSTEM.md)
 - [Evaluation protocol](EVALUATION.md) and [benchmark results](RESULTS.md)
 
-Keep the source PDF, dataset exports and fixed ID manifest private. Classifier behavior, policy editing and the v2 policy demonstration are upcoming.
+Keep the source PDF, dataset exports and fixed ID manifest private.
 
 ## Run the Phase 2A labeling harness
 
@@ -101,4 +134,22 @@ To check visibility under the credentials already configured in the repository-l
 pnpm --silent eval:provider-access
 ```
 
-The command checks both model metadata endpoints with authenticated GET requests and prints only provider, model and status. It reads the file in a standalone Node process without exporting its contents. Keep provider credentials scoped to this check and the future server-side inference runner. The current Compose services require no inference secrets. Account completion access and billing are verified during an approved pilot.
+The command checks both model metadata endpoints with authenticated GET requests and prints only provider, model and status. It reads the file in a standalone Node process without exporting its contents. Keep provider credentials scoped to authorized server-side inference and account checks. The base Compose file uses mock inference without provider credentials. Account completion access and billing are verified during an approved pilot.
+
+## Phase 5 evaluation preflight
+
+Build the workspace, then reproduce the incremental estimate, original offline scores and provisional official configuration without making inference calls.
+
+```sh
+pnpm build
+node evaluation/dist/resume-development.js --estimate
+node evaluation/dist/score-development-benchmark.js
+node evaluation/dist/official-benchmark.js --draft
+```
+
+Keep development and official row-level artifacts private. See the [Phase 5 plan](docs/plans/phase-5-evaluation.md) for approvals, checkpoint recovery and the restricted-runner contract.
+
+
+Resume the authorized development-only Groq checkpoint with `node evaluation/dist/resume-development.js --resume --approved-usd=0.10` after the saved provider reset. This command skips previously attempted rows. Generate an updated private score with `node evaluation/dist/score-development-benchmark.js --include-phase-5` and save it under the Git-ignored evaluation datasets directory. See the [Phase 5 quota checkpoint](docs/plans/phase-5-evaluation.md#december-18-quota-checkpoint) before starting a separate process.
+
+With separate live-smoke approval, `GATEKEEPER_APPROVED_LIVE_APP=1 bash scripts/verify-phase5-live.sh` exercises the synthetic browser workflow using the local OpenAI key. It creates a disposable loopback-only project and privately saves screenshots, live traces and the provider ledger under the ignored evaluation datasets directory. It leaves the default Compose configuration in mock mode.

@@ -1,0 +1,166 @@
+{
+  "version": "gatekeeper-official-1",
+  "nodeVersion": "24.24.0",
+  "status": "provisional",
+  "selectionBasis": {
+    "candidate": "OpenAI-only, low effort and strict evidence",
+    "liveApplication": "Three OpenAI Sol jobs validated, including a policy-version backfill",
+    "developmentComparison": "57 of 75 paired at the Groq quota checkpoint",
+    "independentValidation": "Prepared offline, awaiting separate approval",
+    "productionCandidate": "Review-plus-fallback replay, pending independent and live validation"
+  },
+  "dataset": {
+    "name": "victor/real-or-fake-fake-jobposting-prediction",
+    "revision": "a751f55136a26da3c36e26aa207a9e187ca24b45",
+    "csvSha256": "59253295129d8b6a27607f9904f7d4ddf4dbb0ee35e079c7eb51b58b5e62bf60",
+    "canonicalIdsSha256": "e4a1ba8a5b0d64235cf106a363ad85edadbfe3ee902beb07935b07d8bed52fd4",
+    "size": 400
+  },
+  "policy": {
+    "id": "recruitment-fraud:v1:c349dfa04ff925730479fd0db1cde97b3dfa97d1e83e61ddbfebb8e980b91017",
+    "contentHash": "c349dfa04ff925730479fd0db1cde97b3dfa97d1e83e61ddbfebb8e980b91017",
+    "version": "v1",
+    "title": "RECRUITMENT FRAUD POLICY, V1",
+    "description": "A posting is labeled VIOLATING if it matches any section below. Otherwise it is labeled ALLOWED. If the evidence is insufficient to decide, label it NEEDS_REVIEW.",
+    "exceptions": [
+      "Legitimate commission-only sales roles are ALLOWED if the compensation structure is stated plainly.",
+      "Remote work alone is not a signal.",
+      "Missing fields (no logo, no salary) are weak signals and must not be the sole basis for VIOLATING."
+    ],
+    "sections": [
+      {
+        "key": "§1",
+        "title": "Advance fee / payment to apply",
+        "rule": "The applicant is asked to pay (training, equipment, background check, \"starter kit\", visa processing) before or as a condition of being hired."
+      },
+      {
+        "key": "§2",
+        "title": "Personal / financial data harvesting",
+        "rule": "The posting asks for sensitive data (bank details, SSN/ID number, copies of ID) at the application stage, or directs applicants to off-platform channels (personal email, messaging apps) to \"complete the application\"."
+      },
+      {
+        "key": "§3",
+        "title": "Money handling / reshipping",
+        "rule": "The role involves receiving and forwarding money, checks, gift cards, crypto or packages on behalf of the employer (\"payment processing agent\", \"package inspector\")."
+      },
+      {
+        "key": "§4",
+        "title": "Unrealistic compensation",
+        "rule": "Pay is clearly disproportionate to the stated effort, skills or hours (e.g. \"$5,000/week, no experience, 2 hours a day\")."
+      },
+      {
+        "key": "§5",
+        "title": "Unverifiable employer",
+        "rule": "The employer cannot be identified: no company profile, a generic or inconsistent company description, or contact details that do not match the stated company. On its own, §5 yields NEEDS_REVIEW, not VIOLATING, unless combined with another section."
+      }
+    ],
+    "outputRules": {
+      "reviewOnlySections": ["§5"]
+    }
+  },
+  "prompt": {
+    "version": "recruitment-labeling-2",
+    "sha256": "2d34f6b54ba0b637baa12de1698af0e68e43198b5abf694237b26d5774908e35"
+  },
+  "schema": {
+    "version": "classification-seven-field-1",
+    "sha256": "ab33ceea28ba245f8a2f99ea863dc29726f94a4d87359004dc0e6bf56dc6964b"
+  },
+  "sourceHashes": {
+    "pnpm-lock.yaml": "659fa6acb90283f5580a36b85a38612cb14410a00345d7baa85b2f79f5c125b7",
+    "evaluation/src/official-benchmark.ts": "8fa5f42f31227c623fe88a750efe96ab8bc4fb19d49551abf2445dfc5f3e3bd1",
+    "evaluation/src/official-score.ts": "4bd11ea1802f28048470bd9e56f229ef27d6484a8cffec424356a77f371cdf11",
+    "evaluation/src/checkpointed-inference.ts": "ffd8c5db4b2ac376558f55d544dee186d1a2559ecd69341eb12a1a61450e2e2b",
+    "evaluation/src/evaluation-journal.ts": "f520ec172a630eed9bd7b366f5c9db7e54de2fe7978689e0ca7f94a3e1d8f6c4",
+    "evaluation/src/dataset.ts": "56d1dfb0c70cd6c13d07b7e8083473be7fa70c02d87783225ae9a2e411834e69",
+    "evaluation/src/development-policy.ts": "2e4f9948122642b6fe1ebaacf6e34ca607b5cdc6cf57477c297f883e30e0d75a",
+    "packages/ai-harness/src/agent.ts": "9c405a44dd9df71066c6a102a9e1ba3d0759fa2410e537125359efb32a87b5b0",
+    "packages/ai-harness/src/live-config.ts": "2d7c261f825575c029b6f959577d930a37eeaa575ec994336724b8f7129a4088",
+    "packages/ai-harness/src/openai-compatible.ts": "fcb0f0c82622dbcba647c8d6e874942a8b03020df4c1c063dfd35efa2a107b7a",
+    "packages/ai-harness/src/provider.ts": "c13b255c8e8741e2971dc8d55345b3bb8364c499ff8bda99df709cedd31e86d7",
+    "packages/ai-harness/src/prompt.ts": "6e80df83a8a2f1ee81a265ce44c6661d6233c22362ce9a43acb118a5c8000db6",
+    "packages/ai-harness/src/validation.ts": "217024c8bb43869df8426350bddd1fb1eac499b536396518acf91dc8387e2085",
+    "packages/ai-harness/src/inference-budget.ts": "07faeef876ed525c005d97e9d85cf30192aeb747f9330f0e27deb560fc34b2f7",
+    "packages/contracts/src/core.ts": "6bd18ed0a924e3a0d26b5f89e945d9706a6b27a63956b63cd60ffdfb3e4c6a42",
+    "packages/contracts/src/index.ts": "7bba74abdf8d53fea814b2f0d6c569bd292ac75c9c4095e5c6f20c4ba18dea23",
+    "packages/contracts/src/backend.ts": "a78c37a5f8421cdb4881a0d1f3d15128729fb4944310e9f7f3480fabe434dc72",
+    "packages/ai-harness/src/index.ts": "f96767812bd7ef40246fb42dc87f1da9fd02554dc94db8a3d61fc6fefe6ad6b0",
+    "packages/ai-harness/src/posting-risk.ts": "b0b11c2f0b2f0d3d0dbee71662406287d6cb805b0248df081e9a9d06df0e9c7c",
+    "packages/ai-harness/src/worker-profile.ts": "12acd1f31379049b4f0f68000ee08b8334339440178ed6f938fa5b51e1ee8e69",
+    "policies/recruitment-fraud-v1.json": "8a5ea04bce1b153fe57fa35a1968d1ba0b865b8828287d2d70324f48bb13ce6b",
+    "policies/recruitment-fraud-v1-output-rules.json": "a4ce72ae35f88598a178910b227675962128b1a7af2654c781cc3c3c45b4782d"
+  },
+  "buildHashes": {
+    "evaluation/dist/official-benchmark.js": "f5b89f257ca1f1c08b4b4a7f74767d031b3c31d02508da9df330b3b58139660d",
+    "evaluation/dist/official-score.js": "2be29342c60114af19ff52b066c98b9b0e8ab844b90b39cd1253fdf5ac4d6a70",
+    "evaluation/dist/checkpointed-inference.js": "b17567e7483f701083f0db228c7e852922fc3581e63833abd0bbb11f8c0d5033",
+    "evaluation/dist/evaluation-journal.js": "0e31dd069f250fc9c059563bc5da22f1e0dc95a3e52ffbc6ed2f9752dc62b9cf",
+    "evaluation/dist/dataset.js": "1061f04d6a4cf5baf4b34b6d466f540d076489a15be9f3147469bb4d7dff1f67",
+    "evaluation/dist/development-policy.js": "9e752f0067612d7402fe6a428aa58fb6a6b154eb8f4839c975a75da1da855812",
+    "packages/contracts/dist/core.js": "5df2615c74bdf1a15e5d1c932862f30f0e06cef5be3dcfc4f42e2fc3493b9aab",
+    "packages/contracts/dist/index.js": "dc9d154244db83b3dedcce15e5123d4a625f9ae97610b162b2e17876264d96c2",
+    "packages/contracts/dist/backend.js": "e4f15fcec72c561603275032c82e90f538411b1cab0a9fbbe041183eeab8e9bf",
+    "packages/ai-harness/dist/index.js": "56051bf1c43d4b6b75d5b4a10455ca1260b15b6c8c46cba10c9f3768fcf08d98",
+    "packages/ai-harness/dist/posting-risk.js": "2919e8440cfebf96da4af5b645f250d6bb8a8a414bbd053f08d35e597e7c1eb5",
+    "packages/ai-harness/dist/worker-profile.js": "13dbe4aae17a4a40f6dfbd8e42e5e18fce930ac7ace90427a09b30933e170c22",
+    "packages/ai-harness/dist/agent.js": "373b44e305165f64465acadd63ca4cec3cbe8db27171611eb9738ce8156e6e5c",
+    "packages/ai-harness/dist/live-config.js": "84bd5e235a9fbea8a99dd4baca9dcaea55082e772a48f51d35e3ed046b6a6f9c",
+    "packages/ai-harness/dist/openai-compatible.js": "4e32d0764cd7cc6c970a6ef41d53c7831f3c9725ac60da6dedeceefe30eb97ee",
+    "packages/ai-harness/dist/provider.js": "da2f5140e5d25a4338f39f41e53d16dd3f8dc6410d7e6a95f4d8513881214fe4",
+    "packages/ai-harness/dist/prompt.js": "062bf5ce5209db8c57b8be70ed176289c736776b8a7fb81c26eec6e577084e02",
+    "packages/ai-harness/dist/validation.js": "aec2e8ad301eb87d747cad2823c9955320c321f060971864b575266c0bdabc82",
+    "packages/ai-harness/dist/inference-budget.js": "97306b4304d03b7b0b03bf063c21006f18b89262ef2bdf7922e0ea012c0440eb"
+  },
+  "parameters": {
+    "LLM_STRATEGY": "openai-only",
+    "OPENAI_REASONING_EFFORT": "low",
+    "OPENAI_CONCURRENCY": "1",
+    "OPENAI_REQUESTS_PER_MINUTE": "60",
+    "OPENAI_TOKENS_PER_MINUTE": "100000",
+    "OPENAI_MAX_OUTPUT_TOKENS": "1024",
+    "LLM_MAX_PRIMARY_ATTEMPTS": "1",
+    "LLM_MAX_INPUT_BYTES": "12000",
+    "LLM_DEADLINE_MS": "120000",
+    "LLM_REQUEST_TIMEOUT_MS": "30000"
+  },
+  "provider": {
+    "baseUrl": "https://api.openai.com/v1",
+    "model": "gpt-6.2-sol",
+    "pricing": {
+      "inputUsdPerMillion": 2,
+      "outputUsdPerMillion": 10,
+      "asOf": "2026-12-18",
+      "source": "https://developers.openai.com/api/docs/models/gpt-6.2-sol"
+    }
+  },
+  "routing": "disabled",
+  "retry": "one dispatch per posting, no retry or reassignment after an uncertain checkpoint",
+  "evidence": "strict exact substring in one allowlisted source field with UTF-16 offsets",
+  "fields": [
+    "title",
+    "location",
+    "department",
+    "salary_range",
+    "company_profile",
+    "description",
+    "requirements",
+    "benefits",
+    "telecommuting",
+    "has_company_logo",
+    "has_questions",
+    "employment_type",
+    "required_experience",
+    "required_education",
+    "industry",
+    "function"
+  ],
+  "metrics": {
+    "binaryPositive": "VIOLATING",
+    "reviewAndFailure": "separate matrix columns and no binary positive",
+    "coverage": "(ALLOWED + VIOLATING) / 400",
+    "triage": "VIOLATING plus NEEDS_REVIEW",
+    "latency": "nearest-rank p50/p95, measured wall time and admission wait reported separately",
+    "cost": "usage-priced sum over attempts / 400 * 1000; missing usage and reserved cost disclosed"
+  },
+  "maxReservedUsd": 14.1056
+}

@@ -1,0 +1,24 @@
+# Opt-in worker egress and provider credentials for separately authorized inference.
+services:
+  api:
+    environment:
+      CLASSIFICATION_MODE: live
+
+  worker:
+    networks: [inference-egress]
+    environment:
+      CLASSIFICATION_MODE: live
+      CLASSIFICATION_BUDGET_ID: ${CLASSIFICATION_BUDGET_ID:?Configure a live budget ID}
+      CLASSIFICATION_OPENAI_CEILING_USD: ${CLASSIFICATION_OPENAI_CEILING_USD:-0}
+      CLASSIFICATION_GROQ_CEILING_USD: ${CLASSIFICATION_GROQ_CEILING_USD:-0}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENAI_CONCURRENCY: ${OPENAI_CONCURRENCY:-2}
+      GROQ_CONCURRENCY: ${GROQ_CONCURRENCY:-2}
+      OPENAI_REQUESTS_PER_MINUTE: ${OPENAI_REQUESTS_PER_MINUTE:-8}
+      GROQ_REQUESTS_PER_MINUTE: ${GROQ_REQUESTS_PER_MINUTE:-8}
+      OPENAI_TOKENS_PER_MINUTE: ${OPENAI_TOKENS_PER_MINUTE:-24000}
+      GROQ_TOKENS_PER_MINUTE: ${GROQ_TOKENS_PER_MINUTE:-24000}
+
+networks:
+  inference-egress:

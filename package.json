@@ -23,7 +23,9 @@
     "data:import": "pnpm --filter @gatekeeper/evaluation import-data",
     "label:dev": "node evaluation/dist/label-dev.js",
     "eval:preflight-2b": "node evaluation/dist/phase-2b-preflight.js",
-    "eval:provider-access": "node evaluation/dist/provider-access.js"
+    "eval:provider-access": "node evaluation/dist/provider-access.js",
+    "test:phase3": "bash scripts/test-phase3.sh",
+    "demo:policy": "node scripts/policy-demo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

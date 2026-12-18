@@ -31,6 +31,7 @@ COPY policies policies
 RUN pnpm --filter @gatekeeper/api --filter @gatekeeper/worker build
 
 FROM build-packages AS data-import
+COPY policies policies
 COPY evaluation evaluation
 RUN pnpm --filter @gatekeeper/evaluation build
 USER node

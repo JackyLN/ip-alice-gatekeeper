@@ -48,10 +48,39 @@ The [live provider plan](docs/plans/phase-2b-live-providers.md#observed-provider
 
 The [diagnostic report](docs/plans/phase-2b-live-providers.md#focused-policy-diagnostic) records both prompts, conformance tests, quote replay, routing projections and account limits. Use Groq and OpenAI independently as comparison baselines. Keep review routing provisional. Revisit validation fallback and observable risk routing after scoring the separate 75-posting sample and fresh synthetic controls. Preserve development-validation and official evaluation isolation. Additional live benchmark work requires approval.
 
-## Phase 3 implementation proposal
+## Phase 3 backend checkpoint
 
-Once the Phase 2B provisional configuration is reviewed, wire inference into the existing NestJS API and BullMQ worker behind explicit provider config. Persist immutable policy/prompt identifiers and attempt records. Implement one queue per latency class with admission budgets, cancellation, retry limits, idempotency, dead-letter behavior and sanitized traces. Keep historical evaluation gold inaccessible to the runtime. Build the smallest authenticated policy publish and reclassification paths first. Verify them with Compose integration tests for duplicate submissions, sustained throttling, partial failure, evidence offsets and policy changes. Phase 3 requires separate authorization.
+The [Phase 3 execution plan](docs/plans/phase-3-backend.md) covers the authenticated API, durable classification queues, exact snapshot pinning, provider admission, immutable publishing, and a synthetic policy demo verified with mock providers. [Backend API](docs/api.md)
+
+## Phase 4 analyst UI proposal
+
+1. Add the same-origin server-side session and API client. Bind actions to the authenticated actor's capabilities.
+2. Build posting search and label filters, a review queue, posting details with exact UTF-16 highlights, and a current versus historical decision view.
+3. Add single and batch submission actions and show durable progress, retry state and sanitized model execution details.
+4. Add policy draft editing with stale revision handling, a version comparison, publisher confirmation and bounded reclassification progress.
+5. Populate the evaluation view from authorized stored aggregates. Handle empty result sets, technical failures and the pending development evidence explicitly. Test core routes, keyboard traversal and responsive layouts.
+
+The 44 Groq comparisons, review burden, evidence relevance and positive-sample coverage remain development evaluation work. Live policy behavior and official evaluation require separate approval.
+
+## Phase 4 analyst checkpoint
+
+The [Phase 4 execution plan](docs/plans/phase-4-analyst.md) records the analyst workspace, authenticated web sessions, exact evidence navigation, policy workflows, aggregate-only evaluation and browser verification.
+
+## Phase 5 evaluation and finalization proposal
+
+- Obtain approval for the remaining paid development comparisons, spending ceiling and provider quota window. Resume only the 44 unstarted Groq calls on the frozen partition and prompt.
+- Adjudicate the reviewed and disputed evidence, confirm review capacity and compare the full paired cohort. Use a fresh precommitted validation cohort if a new configuration requires validation.
+- Freeze the selected policy, model configuration, evidence method, routing and scoring. Obtain separate approval for the official run. Score and report it from the restricted evaluator and export only authorized aggregates.
+- Finalize the assignment walkthrough and production assumptions using observed quality, costs and latency. Keep deployment subject to separate approval.
 
 ## Maintaining execution plans
 
 Keep small changes in the relevant phase. For substantial changes, place a plan in `docs/plans/` with purpose, current state, scope and non-goals, approach, concrete steps, progress, decision log, discoveries, validation, risks, rollback and retrospective. Keep the file current as work progresses and include it with the change. Use the original guidance on live plans and explicit verification. [Codex execution plans](https://developers.openai.com/cookbook/articles/codex_exec_plans) · [Iteration workflows](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex) · [Persistent instructions](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)
+
+## Phase 5A and 5B approval checkpoint
+
+The restricted-runner draft, development continuation estimate and semantic review are tracked in the [Phase 5 evaluation plan](docs/plans/phase-5-evaluation.md). Live application verification and official evaluation each require separate approval.
+
+The user authorized $0.10 incremental for the Groq development resume. As of the December 18 quota stop, 26 of 44 calls were observed, with 18 unstarted. The local continuation waits for the documented provider reset. Confirm the full comparison before final model selection and request live application approval at that checkpoint. [Latest scored checkpoint](docs/plans/phase-5-evaluation.md#december-18-quota-checkpoint)
+
+Phase 5B passed its three-call live browser check and real policy adaptation. The independent stratified development manifest is frozen offline, with a separate 24-call proposal for approval. The existing Groq continuation awaits the provider reset. Complete and assess the paired scores before finalizing the official freeze. [Phase 5B results](docs/plans/phase-5-evaluation.md#observed-phase-5b-live-application-run)

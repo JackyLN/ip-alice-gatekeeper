@@ -218,6 +218,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@gatekeeper/ai-harness':
+        specifier: workspace:*
+        version: link:../../packages/ai-harness
       '@gatekeeper/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -288,6 +291,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@gatekeeper/ai-harness':
+        specifier: workspace:*
+        version: link:../../packages/ai-harness
       '@gatekeeper/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

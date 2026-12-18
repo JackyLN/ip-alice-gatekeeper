@@ -11,8 +11,8 @@ import {
   readinessSchema,
 } from '@gatekeeper/contracts'
 import { readWebEnvironment } from '@gatekeeper/shared'
-import { DataTable, Status } from '../components/ui'
-import { RefreshStatus } from '../components/refresh'
+import { DataTable, Status } from '../../components/ui'
+import { RefreshStatus } from '../../components/refresh'
 
 export const dynamic = 'force-dynamic'
 

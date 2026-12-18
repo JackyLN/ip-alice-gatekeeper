@@ -41,3 +41,6 @@ export {
 export type { LiveStrategy } from './live-config.js'
 export { createInferenceBudget } from './inference-budget.js'
 export type { ProviderRunLimits } from './inference-budget.js'
+
+export { observablePostingRisk } from './posting-risk.js'
+export { workerExecutionSnapshot, workerMockBudget } from './worker-profile.js'
