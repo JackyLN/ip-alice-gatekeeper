@@ -4,7 +4,6 @@ import {
   backfillSchema,
   batchSchema,
   evaluationListItemSchema,
-  evaluationReportsSchema,
   jobDetailSchema,
   jobListItemSchema,
   jobsQuerySchema,
@@ -13,7 +12,6 @@ import {
   identitySchema,
   executionResponseSchema,
   postingListItemSchema,
-  operationsResponseSchema,
   pageSchema,
   paginated,
   policyComparisonQuerySchema,
@@ -31,6 +29,10 @@ import {
   submissionResponseSchema,
   submissionSchema,
 } from '@gatekeeper/contracts'
+import {
+  workspaceEvaluationReportsSchema,
+  workspaceOperationsSchema,
+} from '@gatekeeper/contracts/evaluation-reports'
 
 type Operation = {
   method: 'get' | 'post' | 'patch'
@@ -218,13 +220,13 @@ const operations: Operation[] = [
     path: '/v1/operations',
     summary: 'Read durable workload counts and current labels',
     role: 'analyst',
-    result: operationsResponseSchema,
+    result: workspaceOperationsSchema,
   },
   {
     method: 'get',
     path: '/v1/evaluation-reports',
     summary: 'Read sanitized development evaluation reports',
-    result: evaluationReportsSchema,
+    result: workspaceEvaluationReportsSchema,
     role: 'analyst',
   },
   {

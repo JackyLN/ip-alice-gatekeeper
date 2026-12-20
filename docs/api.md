@@ -39,9 +39,9 @@ Existing foundation endpoints serve the status page and infrastructure checks. T
 | `POST /v1/policies/{slug}/versions` | 201 for a new draft |
 | `PATCH /v1/policies/{slug}/versions/{version}` | Replaced draft content with an incremented draft revision |
 | `POST /v1/policies/{slug}/versions/{version}/publish` | Immutable snapshot with hash, publisher and publication time |
-| `GET /v1/operations` | Classification counts by lane and state, current label counts, execution profile |
+| `GET /v1/operations` | Classification counts by lane and state, current label counts, active policy version, execution profile and aggregate live-attempt usage |
 | `GET /v1/evaluations` | Page of stored run metadata, policy, configuration and aggregate metrics. An empty database returns an empty page. |
-| `GET /v1/evaluation-reports` | Aggregate-only Phase 2B development reports exported from the frozen score artifact. Analyst access required. |
+| `GET /v1/evaluation-reports` | Aggregate-only official holdout, development, synthetic and routing experiment reports. Analyst access required. |
 
 Status codes include 400 for malformed inputs, 401 for invalid or missing credentials, 403 for insufficient permissions, 404 for absent resources and 409 for conflicting mutations. A submission quota of 120 requested items per actor per rolling minute returns 429 on exhaustion. Idempotent replays of an existing submission return its original receipt. The app uses UUID cursors and returns `next: null` at the end of a page.
 

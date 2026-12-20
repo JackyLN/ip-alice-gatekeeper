@@ -385,7 +385,10 @@ function Investigation({
                       {activeDecision.policy_version}
                     </span>
                   </div>
-                  <p>{activeDecision.rationale}</p>
+                  <div>
+                    <h3>Decision rationale</h3>
+                    <p>{activeDecision.rationale}</p>
+                  </div>
                   {activeDecision.policy_sections.length > 0 && (
                     <div>
                       <h3>Matched policy sections</h3>
@@ -462,39 +465,44 @@ function Investigation({
                       whether each quote supports the cited rule.
                     </p>
                   </div>
-                  <dl className="metadata-grid">
-                    <div>
-                      <dt>Execution strategy</dt>
-                      <dd>
-                        {pinned.configuration.provider} ·{' '}
-                        {pinned.configuration.model}
-                      </dd>
+                  <details className="provenance">
+                    <summary>Execution provenance</summary>
+                    <div className="stack provenance-body">
+                      <dl className="metadata-grid">
+                        <div>
+                          <dt>Execution strategy</dt>
+                          <dd>
+                            {pinned.configuration.provider} ·{' '}
+                            {pinned.configuration.model}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Prompt</dt>
+                          <dd>{pinned.configuration.prompt}</dd>
+                        </div>
+                        <div>
+                          <dt>Model-reported confidence</dt>
+                          <dd>{activeDecision.confidence.toFixed(2)}</dd>
+                        </div>
+                        <div>
+                          <dt>Classified</dt>
+                          <dd>{time(pinned.createdAt)}</dd>
+                        </div>
+                      </dl>
+                      <div>
+                        <h3>Policy snapshot hash</h3>
+                        <code className="break-all">
+                          {pinned.policyVersion.contentHash}
+                        </code>
+                      </div>
+                      <Link
+                        className="text-link"
+                        href={`/workspace/processing/job/${pinned.jobId}`}
+                      >
+                        View execution details <ArrowUpRight size={14} />
+                      </Link>
                     </div>
-                    <div>
-                      <dt>Prompt</dt>
-                      <dd>{pinned.configuration.prompt}</dd>
-                    </div>
-                    <div>
-                      <dt>Model-reported confidence</dt>
-                      <dd>{activeDecision.confidence.toFixed(2)}</dd>
-                    </div>
-                    <div>
-                      <dt>Classified</dt>
-                      <dd>{time(pinned.createdAt)}</dd>
-                    </div>
-                  </dl>
-                  <details>
-                    <summary>Policy snapshot hash</summary>
-                    <code className="break-all">
-                      {pinned.policyVersion.contentHash}
-                    </code>
                   </details>
-                  <Link
-                    className="text-link"
-                    href={`/workspace/processing/job/${pinned.jobId}`}
-                  >
-                    View execution details <ArrowUpRight size={14} />
-                  </Link>
                 </>
               ) : (
                 <p className="muted">

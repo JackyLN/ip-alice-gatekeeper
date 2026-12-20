@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import {
   Activity,
+  BookOpen,
   ClipboardList,
   Files,
   LayoutDashboard,
@@ -22,18 +23,38 @@ import { PostingDetail } from './posting-detail'
 import { Policies } from './policies'
 import { Evaluation } from './evaluation'
 import { Processing } from './processing'
+import { Documentation } from './documentation'
 import { Badge, Brand, Empty, ErrorNotice } from './ui'
 import { pretty, useApi } from './client'
 
 type Identity = backendZod.infer<typeof identitySchema>
-const sections = [
-  { slug: '', label: 'Overview', icon: LayoutDashboard },
-  { slug: 'postings', label: 'Job Postings', icon: Files },
-  { slug: 'review', label: 'Review Queue', icon: ScanEye },
-  { slug: 'policies', label: 'Policies', icon: Scale },
-  { slug: 'evaluation', label: 'Evaluation', icon: ListChecks, analyst: true },
-  { slug: 'processing', label: 'Processing Jobs', icon: ClipboardList },
-]
+const groups = [
+  {
+    title: 'Workspace',
+    items: [
+      { slug: '', label: 'Overview', icon: LayoutDashboard },
+      { slug: 'postings', label: 'Job Postings', icon: Files },
+      { slug: 'review', label: 'Review Queue', icon: ScanEye },
+      { slug: 'policies', label: 'Policies', icon: Scale },
+    ],
+  },
+  {
+    title: 'Analysis and operations',
+    items: [
+      {
+        slug: 'evaluation',
+        label: 'Evaluation',
+        icon: ListChecks,
+        analyst: true,
+      },
+      { slug: 'processing', label: 'Processing Jobs', icon: ClipboardList },
+    ],
+  },
+  {
+    title: 'Resources',
+    items: [{ slug: 'documentation', label: 'Documentation', icon: BookOpen }],
+  },
+] as const
 export function Workspace({
   identity,
   path,
@@ -50,8 +71,13 @@ export function Workspace({
   const level = roleSchema.options.indexOf(identity.role)
   const settings = useApi('execution', executionResponseSchema)
   const mode = settings.data?.execution.mode
-  const navigation = sections.filter((entry) => !entry.analyst || level >= 1)
-  const active = navigation.find((entry) => entry.slug === section)
+  const navigation = groups.map(({ title, items }) => ({
+    title,
+    items: [...items].filter((entry) => !('analyst' in entry) || level >= 1),
+  }))
+  const active = navigation
+    .flatMap(({ items }) => items)
+    .find((entry) => entry.slug === section)
   async function logout() {
     try {
       const response = await fetch('/api/session', { method: 'DELETE' })
@@ -70,18 +96,23 @@ export function Workspace({
       <aside className="analyst-sidebar" id="workspace-nav">
         <Brand />
         <nav aria-label="Primary navigation">
-          {navigation.map(({ slug, label, icon: Icon }) => (
-            <Link
-              key={slug}
-              href={slug ? `/workspace/${slug}` : '/workspace'}
-              aria-label={label}
-              title={label}
-              aria-current={section === slug ? 'page' : undefined}
-              onClick={() => setMobile(false)}
-            >
-              <Icon size={18} aria-hidden="true" />
-              <span>{label}</span>
-            </Link>
+          {navigation.map(({ title, items }) => (
+            <div className="nav-group" key={title}>
+              <p className="nav-group-title">{title}</p>
+              {items.map(({ slug, label, icon: Icon }) => (
+                <Link
+                  key={slug}
+                  href={slug ? `/workspace/${slug}` : '/workspace'}
+                  aria-label={label}
+                  title={label}
+                  aria-current={section === slug ? 'page' : undefined}
+                  onClick={() => setMobile(false)}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{label}</span>
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
         <Link href="/" className="rail-footer" title="System status">
@@ -121,7 +152,7 @@ export function Workspace({
           <div className="session-top">
             {mode && <Badge value={mode === 'mock' ? 'MOCK' : 'LIVE_MODE'} />}
             <details className="session-menu">
-              <summary>
+              <summary aria-label={`Account menu for ${identity.actor}`}>
                 <span className="avatar" aria-hidden="true">
                   {identity.actor.slice(0, 2).toUpperCase()}
                 </span>
@@ -169,6 +200,8 @@ export function Workspace({
             />
           ) : section === 'evaluation' && level >= 1 ? (
             <Evaluation query={query} />
+          ) : section === 'documentation' ? (
+            <Documentation />
           ) : section === 'processing' ? (
             <Processing path={path.slice(1)} query={query} />
           ) : (

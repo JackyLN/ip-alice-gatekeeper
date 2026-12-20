@@ -1,5 +1,13 @@
-name: Foundation checks
-on: [push, pull_request]
+name: Gatekeeper CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   checks:
@@ -21,16 +29,8 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: docker compose config --quiet
-      - run: docker compose -f docker-compose.yml -f tests/compose.integration.yml up --build --detach --wait
-      - name: API and queue integration
-        run: |
-          bind=$(docker compose -f docker-compose.yml -f tests/compose.integration.yml port api 3001)
-          GATEKEEPER_TEST_API_URL="http://$bind" pnpm test:integration
-      - name: Database publication invariants
-        run: docker compose exec -T postgres psql -U gatekeeper -d gatekeeper < tests/database.integration.sql
-      - name: Browser verification
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm test:e2e
-      - if: always()
-        run: docker compose ps -a
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Isolated mock integration and browser suite
+        run: pnpm test:phase3
+      - name: Coolify Compose smoke test
+        run: bash scripts/test-coolify-compose.sh

@@ -23,7 +23,7 @@ Add individual accounts in the private Compose environment before using browser 
 
 Local loopback HTTP needs no public origin configuration. On an HTTPS proxy, set `GATEKEEPER_WEB_ORIGIN` to the exact public origin, without a path. Session cookies are HTTP-only, SameSite Strict and Secure under HTTPS. Sessions expire after eight hours. Rotate the account's sign-in key, backend token, or signing key to invalidate existing cookies. Logout removes the browser cookie. See [Backend and browser session contract](docs/api.md).
 
-The isolated mock verification command `pnpm test:phase3` also runs the authenticated Phase 4 browser journey and writes screenshots to `test-results/phase4-screenshots/`. It creates and discards test credentials and volumes.
+The Evaluation workspace shows the completed official benchmark and its confusion matrix alongside development, replay, synthetic and live application reports. Only aggregate metrics are served. The isolated mock verification command `pnpm test:phase3` runs the authenticated browser journey and writes screenshots to `test-results/phase4-screenshots/` and `test-results/phase5c-screenshots/`. It creates and discards test credentials and volumes. [Official results and offline reproduction](RESULTS.md)
 
 ## Phase 3 backend and policy demo
 
@@ -37,7 +37,7 @@ GATEKEEPER_API_URL="http://$bind" pnpm demo:policy
 
 Export `GATEKEEPER_PUBLISHER_TOKEN` privately before running the demo. The command creates one synthetic posting, classifies it under v1, publishes a draft with a new §6, and reruns the posting as a publisher backfill. The new rule covers mandatory paid job-directory subscriptions after probation. The mock returns `ALLOWED` under v1 and `VIOLATING` under v2 with exact evidence. Both decisions remain available. Use a fresh local stack or a unique `GATEKEEPER_DEMO_POLICY_VERSION` for each run. The demo changes the active policy on the target stack.
 
-For separately approved live inference, use `docker-compose.live.yml` with the base Compose file. It adds worker-only egress and provider keys. Set a common `CLASSIFICATION_BUDGET_ID` across all worker replicas and approved per-provider ceilings. `CLASSIFICATION_STRATEGY` selects `openai-only`, `groq-only` or `hybrid`. The provisional reference uses OpenAI GPT-6.2 Sol, low effort, `recruitment-labeling-2`, strict exact evidence and disabled escalation. This is the default strategy when live mode is explicitly enabled. Supported hybrid switches are review, technical fallback, validation fallback and observable risk escalation.
+For separately approved live inference, use `docker-compose.live.yml` with the base Compose file. It adds worker-only egress and provider keys. Set a common `CLASSIFICATION_BUDGET_ID` across all worker replicas and approved per-provider ceilings. `CLASSIFICATION_STRATEGY` selects `openai-only`, `groq-only` or `hybrid`. The default live strategy uses OpenAI GPT-6.2 Sol, low effort, `recruitment-labeling-2`, strict exact evidence and disabled escalation. The official benchmark used this model configuration with one attempt. The worker has its own bounded retry profile. Supported hybrid switches are review, technical fallback, validation fallback and observable risk escalation.
 
 The separate live demonstration command is `GATEKEEPER_APPROVED_LIVE_DEMO=1 pnpm demo:policy --live` against an authorized live-configured instance. The script checks the runtime mode and prints the observed labels, including when the model does not change its decision. Its output requires independent policy adjudication.
 
@@ -138,13 +138,13 @@ The command checks both model metadata endpoints with authenticated GET requests
 
 ## Phase 5 evaluation preflight
 
-Build the workspace, then reproduce the incremental estimate, original offline scores and provisional official configuration without making inference calls.
+Build the workspace, then reproduce the incremental estimate, original offline scores and frozen official configuration without making inference calls.
 
 ```sh
 pnpm build
 node evaluation/dist/resume-development.js --estimate
 node evaluation/dist/score-development-benchmark.js
-node evaluation/dist/official-benchmark.js --draft
+node evaluation/dist/official-benchmark.js --verify-freeze evaluation/official-freeze.json
 ```
 
 Keep development and official row-level artifacts private. See the [Phase 5 plan](docs/plans/phase-5-evaluation.md) for approvals, checkpoint recovery and the restricted-runner contract.
@@ -153,3 +153,17 @@ Keep development and official row-level artifacts private. See the [Phase 5 plan
 Resume the authorized development-only Groq checkpoint with `node evaluation/dist/resume-development.js --resume --approved-usd=0.10` after the saved provider reset. This command skips previously attempted rows. Generate an updated private score with `node evaluation/dist/score-development-benchmark.js --include-phase-5` and save it under the Git-ignored evaluation datasets directory. See the [Phase 5 quota checkpoint](docs/plans/phase-5-evaluation.md#december-18-quota-checkpoint) before starting a separate process.
 
 With separate live-smoke approval, `GATEKEEPER_APPROVED_LIVE_APP=1 bash scripts/verify-phase5-live.sh` exercises the synthetic browser workflow using the local OpenAI key. It creates a disposable loopback-only project and privately saves screenshots, live traces and the provider ledger under the ignored evaluation datasets directory. It leaves the default Compose configuration in mock mode.
+
+The approved official run has finished. Use the locked journal and [offline scoring commands](RESULTS.md#offline-reproduction) to reproduce the results without contacting either provider.
+
+## Production design and review walkthrough
+
+Read [Part A production design](DESIGN.md) for the proposed AWS topology, capacity assumptions and operating economics. Use Overview for persisted activity, Evaluation for the official benchmark and paired development strategies, and Documentation for the repository guides. Job Postings and Review Queue link to decisions and exact source evidence.
+
+For the policy adaptation walkthrough, run the local synthetic demo, open its posting history, then compare the published policy versions. The local command defaults to mock inference. The measured three-call live demonstration and its results are recorded separately. [Policy demo](#phase-3-backend-and-policy-demo) · [Observed policy adaptation](RESULTS.md#runtime-policy-adaptation)
+
+The [Coolify checklist](docs/plans/phase-6-production-design-and-ui.md#coolify-deployment-checklist) covers the next approval checkpoint. The application ships aggregate reports and the repository guides. The restricted evaluator and its data stay outside the deployment project.
+
+## Coolify demo deployment
+
+The dedicated [Coolify runbook](docs/deployment/coolify.md) covers the mock-only deployment manifest, private services, runtime accounts, DNS, GitHub environment variables and the manual release workflow. Run `pnpm test:phase3` and `bash scripts/test-coolify-compose.sh` to exercise the isolated stacks locally.

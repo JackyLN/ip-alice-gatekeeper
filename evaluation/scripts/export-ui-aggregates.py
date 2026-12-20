@@ -8,10 +8,20 @@ prompt = score["selected"]
 openai = "OpenAI · gpt-6.2-sol"
 groq = "Groq · openai/gpt-oss-20b"
 pair = groq + " → " + openai
+groq_run = score["available"]["groq"]
+paired_size = score["comparable"]["B"]["observed"]
+paired_partition = f"Common {paired_size}-posting selection cohort"
+groq_pending = groq_run["notStarted"]
+groq_note = (
+    f"The saved quota checkpoint stopped at {groq_run['observed']} of "
+    f"{groq_run['observed'] + groq_pending}; {groq_pending} comparisons remain pending."
+    if groq_pending else "Measured live first attempts on the full frozen selection cohort."
+)
 
 
 def summary(run, identifier, title, kind, partition, models, note=None):
-    latency = (run.get("latency") or {}).get("endToEnd", {})
+    timings = run.get("latency") or {}
+    latency = timings.get("schedulingToOutcome", timings.get("endToEnd", {}))
     tokens = run["tokens"]
     return {
         "id": identifier, "title": title, "kind": kind, "partition": partition,
@@ -31,18 +41,18 @@ def summary(run, identifier, title, kind, partition, models, note=None):
 reports = [
     summary(score["available"]["openai"], "openai-selection", "OpenAI selection cohort",
             "development", "Development model selection", openai),
-    summary(score["available"]["groq"], "groq-partial", "Groq selection cohort",
-            "development", "Development model selection", groq,
-            "Daily quota stopped the run at 31 of 75 postings. 44 Groq comparisons remain pending."),
-    summary(score["comparable"]["B"], "openai-paired", "OpenAI paired subset",
-            "development", "Common 31-posting selection subset", openai),
+    summary(groq_run, "groq-partial", "Groq selection cohort",
+            "development", "Development model selection", groq, groq_note),
 ]
+if paired_size < score["available"]["openai"]["observed"]:
+    reports.append(summary(score["comparable"]["B"], "openai-paired", "OpenAI paired subset",
+                           "development", paired_partition, openai))
 for identifier, label in [
     ("C", "Review routing"), ("D", "Review and validation fallback"),
     ("E", "Risk-aware routing"),
 ]:
     reports.append(summary(score["comparable"][identifier], "replay-" + identifier.lower(),
-                           label, "replay", "Common 31-posting selection subset", pair,
+                           label, "replay", paired_partition, pair,
                            "Offline routing replay. No measured hybrid latency. One source call had unavailable usage."))
 reports.append(summary(score["validation"], "openai-validation", "Frozen OpenAI validation",
                        "validation", "Untouched development validation", openai,

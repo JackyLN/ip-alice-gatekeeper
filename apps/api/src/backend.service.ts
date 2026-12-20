@@ -711,7 +711,7 @@ export class BackendService {
     return this.db.$transaction(
       async (tx) => {
         const activeId = (await this.activeVersion(tx))?.activeVersionId
-        const [jobs, currentLabels] = await Promise.all([
+        const [jobs, currentLabels, activePolicy, usage] = await Promise.all([
           tx.processingJob.groupBy({
             by: ['workload', 'status'],
             where: { kind: 'CLASSIFICATION', workload: { not: null } },
@@ -726,8 +726,34 @@ export class BackendService {
             AND NOT EXISTS (SELECT 1 FROM "PostingRevision" newer WHERE newer."postingId" = r."postingId" AND newer.revision > r.revision)
           GROUP BY c.label
         `,
+          activeId
+            ? tx.policyVersion.findUnique({
+                where: { id: activeId },
+                select: { version: true },
+              })
+            : null,
+          tx.classificationAttempt.aggregate({
+            where: {
+              finishedAt: { not: null },
+              job: { configuration: { provider: { in: ['openai', 'groq'] } } },
+            },
+            _sum: { inputTokens: true, outputTokens: true, costUsd: true },
+            _count: { _all: true, costUsd: true },
+          }),
         ])
-        return { jobs, currentLabels, execution: this.execution }
+        return {
+          jobs,
+          currentLabels,
+          activePolicy,
+          execution: this.execution,
+          usage: {
+            attempts: usage._count._all,
+            costReports: usage._count.costUsd,
+            inputTokens: usage._sum.inputTokens,
+            outputTokens: usage._sum.outputTokens,
+            costUsd: usage._sum.costUsd?.toNumber() ?? null,
+          },
+        }
       },
       { isolationLevel: 'RepeatableRead' },
     )

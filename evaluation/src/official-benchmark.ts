@@ -17,26 +17,16 @@ import {
 import { parse } from 'csv-parse/sync'
 import { loadFixedIds, sha256, source } from './dataset.js'
 import { loadDevelopmentPolicy } from './development-policy.js'
+import { firstAttemptSettings as settings } from './first-attempt-profile.js'
 import { reserveNano, runCheckpointed } from './checkpointed-inference.js'
 
 const root = new URL('../../', import.meta.url)
 const prompt = diagnosticPromptVersion
-const settings = {
-  LLM_STRATEGY: 'openai-only',
-  OPENAI_REASONING_EFFORT: 'low',
-  OPENAI_CONCURRENCY: '1',
-  OPENAI_REQUESTS_PER_MINUTE: '60',
-  OPENAI_TOKENS_PER_MINUTE: '100000',
-  OPENAI_MAX_OUTPUT_TOKENS: '1024',
-  LLM_MAX_PRIMARY_ATTEMPTS: '1',
-  LLM_MAX_INPUT_BYTES: '12000',
-  LLM_DEADLINE_MS: '120000',
-  LLM_REQUEST_TIMEOUT_MS: '30000',
-} as const
 const frozenSources = [
   'pnpm-lock.yaml',
   'evaluation/src/official-benchmark.ts',
   'evaluation/src/official-score.ts',
+  'evaluation/src/first-attempt-profile.ts',
   'evaluation/src/checkpointed-inference.ts',
   'evaluation/src/evaluation-journal.ts',
   'evaluation/src/dataset.ts',
@@ -60,6 +50,7 @@ const frozenSources = [
 const runtimeModules = [
   'evaluation/dist/official-benchmark.js',
   'evaluation/dist/official-score.js',
+  'evaluation/dist/first-attempt-profile.js',
   'evaluation/dist/checkpointed-inference.js',
   'evaluation/dist/evaluation-journal.js',
   'evaluation/dist/dataset.js',
@@ -106,14 +97,17 @@ async function configuration() {
   ])
   return {
     version: 'gatekeeper-official-1',
+    runner: 'gatekeeper-checkpointed-evaluation-1',
+    scorer: 'gatekeeper-historical-fraud-score-1',
     nodeVersion: process.versions.node,
-    status: 'provisional' as const,
+    status: 'final' as const,
     selectionBasis: {
       candidate: 'OpenAI-only, low effort and strict evidence',
       liveApplication:
         'Three OpenAI Sol jobs validated, including a policy-version backfill',
       developmentComparison: '57 of 75 paired at the Groq quota checkpoint',
-      independentValidation: 'Prepared offline, awaiting separate approval',
+      independentValidation:
+        '24 of 24 first attempts validated; historical fraud 1 of 8 definitive and 6 of 8 triaged',
       productionCandidate:
         'Review-plus-fallback replay, pending independent and live validation',
     },
@@ -125,6 +119,16 @@ async function configuration() {
       size: 400,
     },
     policy,
+    policyContentSha256: sha256(
+      JSON.stringify({
+        title: policy.title,
+        description: policy.description,
+        exceptions: policy.exceptions,
+        sections: policy.sections,
+      }),
+    ),
+    harness:
+      'Gatekeeper task-specific labeling harness, content-addressed by source and build hashes',
     prompt: { version: prompt, sha256: promptHash },
     schema: {
       version: 'classification-seven-field-1',
@@ -135,6 +139,11 @@ async function configuration() {
     parameters: settings,
     provider: providerCatalog.openai,
     routing: 'disabled',
+    structuredOutput: {
+      mode: 'json-schema',
+      strict: true,
+      outputTokenParameter: 'max_completion_tokens',
+    },
     retry:
       'one dispatch per posting, no retry or reassignment after an uncertain checkpoint',
     evidence:
@@ -142,12 +151,30 @@ async function configuration() {
     fields: postingFields,
     metrics: {
       binaryPositive: 'VIOLATING',
+      precision: 'TP / (TP + FP), undefined when denominator is zero',
+      recall: 'TP / (TP + FN), undefined when denominator is zero',
+      f1: '2TP / (2TP + FP + FN), undefined when denominator is zero',
+      unresolvedDispatch:
+        'FAILED with unknown usage, full reservation, no repeat',
+      inputCapFailure:
+        'FAILED and retained in the denominator with no provider usage',
       reviewAndFailure: 'separate matrix columns and no binary positive',
       coverage: '(ALLOWED + VIOLATING) / 400',
       triage: 'VIOLATING plus NEEDS_REVIEW',
       latency:
         'nearest-rank p50/p95, measured wall time and admission wait reported separately',
       cost: 'usage-priced sum over attempts / 400 * 1000; missing usage and reserved cost disclosed',
+    },
+    spending: {
+      currency: 'USD',
+      expectedUsd: 1.47,
+      expectedBasis:
+        '400 times pooled observed usage-priced mean on 75 selection and 24 independent validation postings; excludes discounts',
+      proposedCeilingUsd: 15,
+      inputReservation:
+        'Serialized UTF-8 prompt bytes plus 512 tokens; maximum 12,512',
+      outputReservation:
+        '1,024 billed completion tokens including any reasoning tokens',
     },
     maxReservedUsd:
       (400 *
@@ -186,8 +213,25 @@ async function readOfficial(csvPath: string) {
 
 async function main() {
   const [command, ...args] = process.argv.slice(2)
-  if (command === '--draft' && !args.length) {
-    console.log(JSON.stringify(await configuration(), null, 2))
+  if ((command === '--freeze' || command === '--draft') && !args.length) {
+    const config = await configuration()
+    console.log(
+      JSON.stringify(
+        command === '--draft' ? { ...config, status: 'provisional' } : config,
+        null,
+        2,
+      ),
+    )
+    return
+  }
+  if (command === '--verify-freeze' && args.length === 1) {
+    const bytes = await readFile(args[0]!)
+    if (
+      JSON.stringify(JSON.parse(bytes.toString('utf8'))) !==
+      JSON.stringify(await configuration())
+    )
+      throw new Error('Official freeze differs from the built configuration')
+    console.log(JSON.stringify({ status: 'verified', sha256: sha256(bytes) }))
     return
   }
   const [path, digest, approval, csv, output] = args
@@ -219,8 +263,7 @@ async function main() {
   if (sha256(bytes) !== digest) throw new Error('Freeze file digest mismatch')
   const approved: unknown = JSON.parse(bytes.toString('utf8'))
   const built = await configuration()
-  const wanted = { ...built, status: 'final' }
-  if (JSON.stringify(approved) !== JSON.stringify(wanted))
+  if (JSON.stringify(approved) !== JSON.stringify(built))
     throw new Error(
       'Official freeze is provisional or differs from the built configuration',
     )
@@ -228,7 +271,7 @@ async function main() {
   if (
     !Number.isFinite(ceilingUsd) ||
     ceilingUsd <= 0 ||
-    ceilingUsd > Math.ceil(built.maxReservedUsd)
+    ceilingUsd > built.spending.proposedCeilingUsd
   )
     throw new Error('Invalid approved ceiling')
   const env = parseEnv(await readFile(new URL('.env', root), 'utf8'))

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Page } from '@playwright/test'
+import { workspaceEvaluationReportsSchema } from '../packages/contracts/dist/evaluation-reports.js'
 import { posting, quote } from '../scripts/policy-demo.mjs'
 
 const publisher = process.env.GATEKEEPER_TEST_WEB_PUBLISHER
@@ -29,6 +30,23 @@ async function screenshot(page: Page, name: string) {
     fullPage: name === '04-evidence-375' || name === '07-policy-editor-1440',
   })
 }
+async function capturePhase6(page: Page, name: string) {
+  const directory = 'test-results/phase6-screenshots'
+  await mkdir(directory, { recursive: true })
+  const viewport = page.viewportSize()
+  for (const width of [1440, 1280, 768, 375]) {
+    await page.setViewportSize({ width, height: 960 })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await noOverflow(page)
+    await page.mouse.move(0, 0)
+    await page.screenshot({
+      path: `${directory}/${name}-${width}.png`,
+      animations: 'disabled',
+      fullPage: true,
+    })
+  }
+  if (viewport) await page.setViewportSize(viewport)
+}
 async function noOverflow(page: Page) {
   await expect
     .poll(() =>
@@ -42,8 +60,8 @@ async function noOverflow(page: Page) {
         ]
           .filter(
             (element) =>
-              element.getBoundingClientRect().right > innerWidth + 1 &&
-              !element.closest('table'),
+              element.getBoundingClientRect().right + scrollX >
+                innerWidth + 1 && !element.closest('table'),
           )
           .map(
             (element) =>
@@ -171,10 +189,18 @@ test('investigates exact evidence, publishes a revised draft and follows backfil
   await expect(
     page.getByRole('heading', { name: 'Recent processing' }),
   ).toBeVisible()
-  await expect(
-    page.getByRole('link', { name: 'View active policy' }),
-  ).toBeVisible()
+  await expect(page.getByRole('link', { name: /Active policy/u })).toBeVisible()
   await screenshot(page, '02-overview-1440')
+  await expect(
+    page.getByRole('heading', { name: 'Live provider usage' }),
+  ).toBeVisible()
+  await expect(
+    page.getByText('No live worker attempts have been recorded.'),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('table').first().getByRole('row').nth(1),
+  ).toBeVisible()
+  await capturePhase6(page, 'overview')
   const wrongMode = await page.request.post(
     `/api/workspace/postings/${source.id}/classifications`,
     {
@@ -198,6 +224,7 @@ test('investigates exact evidence, publishes a revised draft and follows backfil
     page.getByText('The synthetic employer profile is incomplete.'),
   ).toBeVisible()
   await screenshot(page, '05-review-1440')
+  await capturePhase6(page, 'review-queue')
 
   await nav.getByRole('link', { name: 'Job Postings' }).click()
   await expect(
@@ -221,6 +248,7 @@ test('investigates exact evidence, publishes a revised draft and follows backfil
   ).toBeVisible()
   await expect(page.getByRole('row')).toHaveCount(3)
   await screenshot(page, '03-postings-1440')
+  await capturePhase6(page, 'job-postings')
   await page
     .getByRole('link', { name: 'Browser policy investigation', exact: true })
     .click()
@@ -274,6 +302,7 @@ test('investigates exact evidence, publishes a revised draft and follows backfil
   ).toBeVisible()
   await expect(page.getByText('Active', { exact: true })).toBeVisible()
   await screenshot(page, '06-policy-versions-1440')
+  await capturePhase6(page, 'policies')
   await page.getByRole('link', { name: 'Create draft' }).click()
   const version = 'browser-v2'
   await page.getByLabel('Version name').fill(version)
@@ -306,6 +335,7 @@ test('investigates exact evidence, publishes a revised draft and follows backfil
   )
   await expect(page.getByText('Added', { exact: true })).toBeVisible()
   await screenshot(page, '08-policy-comparison-1440')
+  await capturePhase6(page, 'policy-comparison')
   await page.goto(`/workspace/policies/recruitment-fraud/${version}`)
   await page.getByRole('button', { name: 'Publish version' }).click()
   await expect(page.getByRole('dialog')).toContainText(
@@ -348,6 +378,7 @@ test('investigates exact evidence, publishes a revised draft and follows backfil
   await expect(page.locator('.selected-mark')).toHaveText(quote)
   await expect(page.getByRole('link', { name: /v1.*Allowed/u })).toBeVisible()
   await screenshot(page, '04-evidence-1440')
+  await capturePhase6(page, 'evidence')
   for (const width of [1280, 768, 375]) {
     await page.setViewportSize({ width, height: 960 })
     await noOverflow(page)
@@ -362,14 +393,13 @@ test('investigates exact evidence, publishes a revised draft and follows backfil
   await expect(page.getByText('No evidence quotes supplied.')).toBeVisible()
 
   await nav.getByRole('link', { name: 'Evaluation' }).click()
-  await expect(
-    page.getByRole('heading', { name: 'Historical-label confusion matrix' }),
-  ).toBeVisible()
-  await expect(page.getByText('Official benchmark pending')).toBeVisible()
-  await page.getByRole('link', { name: /Groq selection cohort/u }).click()
-  await expect(
-    page.getByText(/44 Groq comparisons remain pending/u),
-  ).toBeVisible()
+  await page
+    .getByRole('link', { name: 'Supporting reports', exact: true })
+    .click()
+  await page
+    .getByRole('link', { name: /Live application verification/u })
+    .click()
+  await expect(page.getByText(/paid jobs directory/u)).toBeVisible()
   await page.getByRole('link', { name: /Frozen OpenAI validation/u }).click()
   await expect(
     page.getByText('Undefined', { exact: true }).first(),
@@ -384,6 +414,7 @@ test('investigates exact evidence, publishes a revised draft and follows backfil
     page.getByRole('cell', { name: 'Backfill', exact: true }).first(),
   ).toBeVisible()
   await screenshot(page, '10-processing-1440')
+  await capturePhase6(page, 'processing-jobs')
   await page.setViewportSize({ width: 375, height: 820 })
   await page.getByRole('button', { name: 'Toggle navigation' }).click()
   await nav.getByRole('link', { name: 'Job Postings' }).click()
@@ -392,6 +423,92 @@ test('investigates exact evidence, publishes a revised draft and follows backfil
   ).toBeVisible()
   await noOverflow(page)
   await screenshot(page, '03-postings-375')
+})
+
+test('renders the official aggregate score on desktop and mobile', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(90000)
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await signIn(page, 'publisher', publisher!)
+  await page.getByRole('link', { name: 'Evaluation' }).click()
+  const { reports } = workspaceEvaluationReportsSchema.parse(
+    await direct(request, 'evaluation-reports'),
+  )
+  const official = reports.find(({ kind }) => kind === 'official')
+  expect(official?.sampleSize).toBe(400)
+  expect(official?.matrix).toBeDefined()
+  await expect(
+    page.getByRole('heading', { name: 'Official 400-posting benchmark' }),
+  ).toBeVisible()
+  for (const [label, value] of [
+    ['Precision', official?.precision],
+    ['Recall', official?.recall],
+    ['F1', official?.f1],
+    ['Fraud triage recall', official?.triageRecall],
+  ] as const) {
+    await expect(
+      page.getByText(label, { exact: true }).locator('..').locator('dd'),
+    ).toHaveText(value == null ? 'Undefined' : `${(100 * value).toFixed(1)}%`)
+  }
+  await expect(
+    page
+      .getByText('Total usage-derived cost', { exact: true })
+      .locator('..')
+      .locator('dd'),
+  ).toHaveText(`$${official!.totalCostUsd!.toFixed(6)}`)
+  const matrix = page.getByRole('table').filter({
+    has: page.getByRole('columnheader', { name: 'Historical label' }),
+  })
+  const labels = ['ALLOWED', 'VIOLATING', 'NEEDS_REVIEW', 'FAILED'] as const
+  for (const gold of ['fraud', 'legitimate'] as const) {
+    const row = matrix.getByRole('row').filter({
+      has: page.getByRole('rowheader', {
+        name: gold === 'fraud' ? 'Fraud' : 'Legitimate',
+        exact: true,
+      }),
+    })
+    await expect(row.getByRole('cell')).toHaveText(
+      labels.map((label) => String(official!.matrix![gold][label])),
+    )
+  }
+  const aggregate = await page.request.get('/api/workspace/evaluation-reports')
+  expect(aggregate.ok()).toBe(true)
+  expect(await aggregate.json()).toEqual(
+    await direct(request, 'evaluation-reports'),
+  )
+  expect(await aggregate.text()).not.toMatch(
+    /"(jobId|job_id|gold|fraudulent|evidenceQuotes|apiKey|OPENAI_API_KEY|GROQ_API_KEY)"\s*:/u,
+  )
+  const execution = await page.request.get('/api/workspace/execution')
+  expect(execution.ok()).toBe(true)
+  expect(await execution.text()).not.toMatch(
+    /"(apiKey|OPENAI_API_KEY|GROQ_API_KEY)"\s*:/u,
+  )
+  await expect(page.getByText('397/397', { exact: true })).toHaveCount(2)
+  await capturePhase6(page, 'official-evaluation')
+  const sections = page.getByRole('navigation', { name: 'Evaluation sections' })
+  const comparison = sections.getByRole('link', { name: 'Model comparison' })
+  await comparison.focus()
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByRole('heading', { name: 'Paired development comparison' }),
+  ).toBeVisible()
+  await expect(page.getByRole('table').getByRole('row')).toHaveCount(6)
+  await expect(page.getByText('Unmeasured', { exact: true })).toHaveCount(3)
+  await capturePhase6(page, 'model-comparison')
+  await sections.getByRole('link', { name: 'Error analysis' }).click()
+  await expect(page.getByText('Masked contact information')).toBeVisible()
+  await capturePhase6(page, 'error-analysis')
+  await sections.getByRole('link', { name: 'Methodology' }).click()
+  await expect(page.getByText('Freeze SHA-256')).toBeVisible()
+  await capturePhase6(page, 'methodology')
+  await page.getByRole('link', { name: 'Documentation' }).click()
+  await expect(
+    page.getByRole('link', { name: 'Policy adaptation demo' }),
+  ).toBeVisible()
+  await capturePhase6(page, 'documentation')
 })
 
 test('shows a retryable API error and recovers from an unavailable read', async ({

@@ -84,3 +84,21 @@ The restricted-runner draft, development continuation estimate and semantic revi
 The user authorized $0.10 incremental for the Groq development resume. As of the December 18 quota stop, 26 of 44 calls were observed, with 18 unstarted. The local continuation waits for the documented provider reset. Confirm the full comparison before final model selection and request live application approval at that checkpoint. [Latest scored checkpoint](docs/plans/phase-5-evaluation.md#december-18-quota-checkpoint)
 
 Phase 5B passed its three-call live browser check and real policy adaptation. The independent stratified development manifest is frozen offline, with a separate 24-call proposal for approval. The existing Groq continuation awaits the provider reset. Complete and assess the paired scores before finalizing the official freeze. [Phase 5B results](docs/plans/phase-5-evaluation.md#observed-phase-5b-live-application-run)
+
+### Official evaluation approval checkpoint
+
+Independent development validation completed and the official first-attempt profile is frozen. Obtain explicit approval for the official 400-posting evaluation and its proposed USD 15 ceiling before loading the protected source. The separate Groq continuation remains quota-gated and does not postpone the official approval. Preserve the live application screenshots and previous private artifacts. [Freeze and execution command](docs/plans/phase-5-evaluation.md#official-run-command-at-the-approval-checkpoint)
+
+### Phase 5C completion and Phase 6 proposal
+
+The one approved holdout run completed with all 400 slots accounted for, and the separate development continuation completed all 75 pairs. The official predictions are locked. The restricted scorer and aggregate projection reproduce offline. The workspace exposes the aggregate results, and the report records nine selected historical disagreements and their policy implications. [Final evaluation](RESULTS.md) · [Execution receipt](docs/plans/phase-5-evaluation.md#phase-5c-official-evaluation)
+
+Phase 6 requires separate approval. Prepare the assignment walkthrough from the aggregate workspace and synthetic policy demo. Define policy adjudication criteria and representative review-capacity measures before proposing a bounded live development comparison of the single-provider reference and review-plus-fallback. Include quota, retry, queue, budget and rollback checks in a separate deployment proposal.
+
+## Phase 6A and 6B
+
+The production proposal models the assignment workload, isolates live capacity from large backfills and separates measured first-attempt evaluation from production objectives. The workspace refinement presents official aggregates, paired comparison, sanitized error themes and methodology. The next checkpoint is approval for a specific Coolify deployment and test scope. [Production design](DESIGN.md) · [Phase 6 plan and deployment checklist](docs/plans/phase-6-production-design-and-ui.md)
+
+## Phase 6C deployment preparation
+
+Use the dedicated mock Compose manifest and GitHub Actions manual release workflow. Verify the installed Coolify version, server, resource and domain before provisioning. The first deployment and any repository push require separate approval. [Deployment runbook](docs/deployment/coolify.md)

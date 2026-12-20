@@ -1,6 +1,6 @@
 # Gatekeeper design system
 
-A light analyst workspace with compact tables, a slate navigation rail, deliberate typography and a prominent reading area. Use an original wordmark, restrained visual hierarchy and familiar controls. Browser review of the Hanoi portal informed heading hierarchy and content alignment. Metronic Demo 1 informed the compact sidebar, active states and spacing around operational controls. Use original compositions and assets. [Hanoi portal](https://demo.congdoan.xinivia.xyz/) · [Metronic Demo 1](https://keenthemes.com/metronic/tailwind/demo1/)
+A light analyst workspace with compact tables, a slate navigation rail, deliberate typography and a prominent reading area. Use an original wordmark, restrained visual hierarchy and familiar controls. The rendered Hanoi portal informed heading hierarchy, aligned content blocks, visibly active navigation and quieter supporting metadata. Metronic Demo 1 informed the compact sidebar, active states and spacing around operational controls. Use original compositions and assets. [Hanoi portal](https://demo.congdoan.xinivia.xyz/) · [Metronic Demo 1](https://keenthemes.com/metronic/tailwind/demo1/)
 
 ## Tokens
 
@@ -27,3 +27,9 @@ A light analyst workspace with compact tables, a slate navigation rail, delibera
 - At 768 px use collapsed navigation and prioritize primary table columns. At 1024 px use a split investigation layout where room permits. Check 375, 768, 1280 and 1440 px widths. Support keyboard-only workflows, visible focus, reduced motion, 200% zoom, and WCAG 2.2 AA contrast and target sizing. Validate with automated and manual checks.
 
 The workspace uses the established Inter typeface, slate navigation, semantic text badges and native form controls. Use a modal dialog for submission, backfill and publication confirmation. On narrow screens the navigation folds behind a labeled menu, dense tables scroll within their panels, and the decision panel precedes posting text.
+
+## Phase 6 workspace conventions
+
+Group the rail by workspace, analysis and operations, and resources. Use the same shell on every analyst page, with the execution mode and a text-labeled account control in the header. Evaluation uses URL-addressable section links so the browser handles history and keyboard navigation. Put official outcomes first, keep replay provenance beside each strategy, and put definitions and freeze metadata in a separate methodology view. Use native tables in focusable scroll regions for wide comparisons. Pair color distribution bars with labeled counts.
+
+Show active-policy classification counts and persisted processing states separately from live worker usage. Label unavailable measures and keep offline evaluation costs out of the operational dashboard. On investigation pages place the decision, rationale, cited rules and exact evidence before collapsed execution provenance. In policy comparison, show changed sections first while retaining unchanged context. Reference documentation from its repository Markdown source.

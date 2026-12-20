@@ -1,0 +1,47 @@
+name: Deploy Gatekeeper demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: gatekeeper-coolify-demo
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: gatekeeper-demo
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - name: Verify main and CI for this revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA" ||
+            { echo 'Selected revision is no longer the head of main.' >&2; exit 1; }
+          result=$(gh api --method GET \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f "head_sha=$GITHUB_SHA" -f branch=main -f event=push -F per_page=1 \
+            --jq '.workflow_runs[0].conclusion // "pending or missing"')
+          test "$result" = success ||
+            { echo 'The latest main push CI run for this revision has not passed.' >&2; exit 1; }
+      - name: Dispatch and verify Coolify deployment
+        env:
+          COOLIFY_URL: ${{ vars.COOLIFY_URL }}
+          COOLIFY_APPLICATION_UUID: ${{ vars.COOLIFY_APPLICATION_UUID }}
+          COOLIFY_DEPLOY_METHOD: ${{ vars.COOLIFY_DEPLOY_METHOD }}
+          COOLIFY_DEPLOY_TOKEN: ${{ secrets.COOLIFY_DEPLOY_TOKEN }}
+          COOLIFY_STATUS_TOKEN: ${{ secrets.COOLIFY_STATUS_TOKEN }}
+        run: node scripts/deploy-coolify.mjs

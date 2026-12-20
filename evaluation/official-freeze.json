@@ -1,12 +1,14 @@
 {
   "version": "gatekeeper-official-1",
+  "runner": "gatekeeper-checkpointed-evaluation-1",
+  "scorer": "gatekeeper-historical-fraud-score-1",
   "nodeVersion": "24.24.0",
-  "status": "provisional",
+  "status": "final",
   "selectionBasis": {
     "candidate": "OpenAI-only, low effort and strict evidence",
     "liveApplication": "Three OpenAI Sol jobs validated, including a policy-version backfill",
     "developmentComparison": "57 of 75 paired at the Groq quota checkpoint",
-    "independentValidation": "Prepared offline, awaiting separate approval",
+    "independentValidation": "24 of 24 first attempts validated; historical fraud 1 of 8 definitive and 6 of 8 triaged",
     "productionCandidate": "Review-plus-fallback replay, pending independent and live validation"
   },
   "dataset": {
@@ -58,6 +60,8 @@
       "reviewOnlySections": ["§5"]
     }
   },
+  "policyContentSha256": "bf03cb8c1027c6a5e02048c3bea272fcab2e0fbd0680494a34883c649c618e18",
+  "harness": "Gatekeeper task-specific labeling harness, content-addressed by source and build hashes",
   "prompt": {
     "version": "recruitment-labeling-2",
     "sha256": "2d34f6b54ba0b637baa12de1698af0e68e43198b5abf694237b26d5774908e35"
@@ -68,8 +72,9 @@
   },
   "sourceHashes": {
     "pnpm-lock.yaml": "659fa6acb90283f5580a36b85a38612cb14410a00345d7baa85b2f79f5c125b7",
-    "evaluation/src/official-benchmark.ts": "8fa5f42f31227c623fe88a750efe96ab8bc4fb19d49551abf2445dfc5f3e3bd1",
+    "evaluation/src/official-benchmark.ts": "f60659e326ed2a09a2766409aae03131ce6a4cfdee9c00790078f28e9aab19ee",
     "evaluation/src/official-score.ts": "4bd11ea1802f28048470bd9e56f229ef27d6484a8cffec424356a77f371cdf11",
+    "evaluation/src/first-attempt-profile.ts": "4d10fdc270b92d198a1df1a1d7d0612f1298af23d3e600bba7369cf1eb051134",
     "evaluation/src/checkpointed-inference.ts": "ffd8c5db4b2ac376558f55d544dee186d1a2559ecd69341eb12a1a61450e2e2b",
     "evaluation/src/evaluation-journal.ts": "f520ec172a630eed9bd7b366f5c9db7e54de2fe7978689e0ca7f94a3e1d8f6c4",
     "evaluation/src/dataset.ts": "56d1dfb0c70cd6c13d07b7e8083473be7fa70c02d87783225ae9a2e411834e69",
@@ -91,8 +96,9 @@
     "policies/recruitment-fraud-v1-output-rules.json": "a4ce72ae35f88598a178910b227675962128b1a7af2654c781cc3c3c45b4782d"
   },
   "buildHashes": {
-    "evaluation/dist/official-benchmark.js": "f5b89f257ca1f1c08b4b4a7f74767d031b3c31d02508da9df330b3b58139660d",
+    "evaluation/dist/official-benchmark.js": "43afe9627d3b865a434cc942bc54070b9a6f6426828fba2428204e836fa22abc",
     "evaluation/dist/official-score.js": "2be29342c60114af19ff52b066c98b9b0e8ab844b90b39cd1253fdf5ac4d6a70",
+    "evaluation/dist/first-attempt-profile.js": "bef9fd167a151a193ea0b5e30496f11430fba4ebdb4b37dc328e8959b0f16bce",
     "evaluation/dist/checkpointed-inference.js": "b17567e7483f701083f0db228c7e852922fc3581e63833abd0bbb11f8c0d5033",
     "evaluation/dist/evaluation-journal.js": "0e31dd069f250fc9c059563bc5da22f1e0dc95a3e52ffbc6ed2f9752dc62b9cf",
     "evaluation/dist/dataset.js": "1061f04d6a4cf5baf4b34b6d466f540d076489a15be9f3147469bb4d7dff1f67",
@@ -134,6 +140,11 @@
     }
   },
   "routing": "disabled",
+  "structuredOutput": {
+    "mode": "json-schema",
+    "strict": true,
+    "outputTokenParameter": "max_completion_tokens"
+  },
   "retry": "one dispatch per posting, no retry or reassignment after an uncertain checkpoint",
   "evidence": "strict exact substring in one allowlisted source field with UTF-16 offsets",
   "fields": [
@@ -156,11 +167,24 @@
   ],
   "metrics": {
     "binaryPositive": "VIOLATING",
+    "precision": "TP / (TP + FP), undefined when denominator is zero",
+    "recall": "TP / (TP + FN), undefined when denominator is zero",
+    "f1": "2TP / (2TP + FP + FN), undefined when denominator is zero",
+    "unresolvedDispatch": "FAILED with unknown usage, full reservation, no repeat",
+    "inputCapFailure": "FAILED and retained in the denominator with no provider usage",
     "reviewAndFailure": "separate matrix columns and no binary positive",
     "coverage": "(ALLOWED + VIOLATING) / 400",
     "triage": "VIOLATING plus NEEDS_REVIEW",
     "latency": "nearest-rank p50/p95, measured wall time and admission wait reported separately",
     "cost": "usage-priced sum over attempts / 400 * 1000; missing usage and reserved cost disclosed"
+  },
+  "spending": {
+    "currency": "USD",
+    "expectedUsd": 1.47,
+    "expectedBasis": "400 times pooled observed usage-priced mean on 75 selection and 24 independent validation postings; excludes discounts",
+    "proposedCeilingUsd": 15,
+    "inputReservation": "Serialized UTF-8 prompt bytes plus 512 tokens; maximum 12,512",
+    "outputReservation": "1,024 billed completion tokens including any reasoning tokens"
   },
   "maxReservedUsd": 14.1056
 }

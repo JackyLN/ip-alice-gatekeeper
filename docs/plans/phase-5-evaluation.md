@@ -33,7 +33,7 @@ These are preliminary adjudications grounded in existing development and synthet
 - Build with `pnpm build:packages && pnpm --filter @gatekeeper/evaluation build`.
 - Reproduce the no-network estimate with `node evaluation/dist/resume-development.js --estimate`.
 - Reproduce the original Phase 2B scores with `node evaluation/dist/score-development-benchmark.js`. Once an approved Phase 5 journal exists, add `--include-phase-5` and redirect to a new private score file.
-- Generate a provisional official configuration with `node evaluation/dist/official-benchmark.js --draft`. This hashes code and built modules, uses a synthetic empty request for the prompt hash, and does not load the official manifest or corpus.
+- Reproduce the official configuration with `node evaluation/dist/official-benchmark.js --freeze`, or verify the committed file with `node evaluation/dist/official-benchmark.js --verify-freeze evaluation/official-freeze.json`. These checks use a synthetic request and read only source/configuration files.
 - Once approved, the development runner accepts `--resume --approved-usd=0.10`. It preserves the original Phase 2B journal and appends to a new owner-only Phase 5 journal. Each observed request retains its full reservation. An interrupted dispatch remains unresolved and is reported rather than repeated. An active lock from an interrupted process requires verification that the process has exited before removal.
 
 ## Live app verification to run after approval
@@ -158,3 +158,104 @@ Keep OpenAI-only Sol, low effort, prompt v2 and strict evidence as the provision
 The live v1 database hash covers the stored policy content. The provisional evaluator freeze uses an independent hash of the same content plus version and output rules. Its v1 loader verifies the database-style content hash against the committed rules metadata before deriving the evaluator digest. The demo snapshot is isolated from both v1 representations.
 
 Phase 5B verification passed the frozen install, lint, format, type check, production build, 80 unit tests, 10 mock integration tests, six mock browser tests, and the separately approved live browser test. The mock rerun exposed mobile overflow when a policy filter contained long section titles. Constraining the filter's internal grid and native select width fixed it, and the full regression suite passed afterward. The private validation manifest, provisional freeze and interim paired report reproduced offline.
+
+## Official run command at the approval checkpoint
+
+The versioned configuration measures first-attempt performance on the assignment's policy v1. Only `VIOLATING` is binary positive. `NEEDS_REVIEW` and technical failure remain separate cells and count as false negatives for historical fraud. Report both definitive classification and review-or-violation triage. Pre-dispatch input exclusions and dispatches with uncertain completion remain in the denominator. The evaluator performs strict structured output and exact UTF-16 quote verification. No model escalation or retries are enabled. The worker retains its operational retries and quota admission behavior.
+
+After separate authorization, use Node 24.24.0, the frozen lockfile and an owner-only results directory outside the repository. Supply the approved source CSV path, the exact frozen file digest, and the approved spending ceiling. Reuse the same journal for any resume.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+node evaluation/dist/official-benchmark.js --verify-freeze evaluation/official-freeze.json
+
+GATEKEEPER_OFFICIAL_APPROVED="$APPROVED_FREEZE_SHA256" \
+  node evaluation/dist/official-benchmark.js --execute \
+  evaluation/official-freeze.json "$APPROVED_FREEZE_SHA256" \
+  --approved-usd=15 "$PRIVATE_CSV" "$PRIVATE_RESULTS/official-v1.jsonl"
+```
+
+The displayed USD 15 is the proposed ceiling. Use the amount actually approved. Verify the command's private receipt before running the distinct scorer. Score only after all 400 slots are represented. The scorer takes the private journal, freeze file, source CSV and the same `--approved-usd` flag, with the same approval digest in the environment. The official outputs and gold stay in the restricted evaluation workspace. Neither the application API nor its public aggregate fixtures receive row-level official data.
+
+## Independent development validation results
+
+The approved $0.85 run made 24 single-attempt OpenAI Sol calls using low effort, prompt v2, original v1, strict structured output and exact evidence. The run completed all 24 frozen IDs. Every request reported usage and validated. There were zero retries, escalations, technical failures, evidence failures and unstarted rows.
+
+| Historical gold | Allowed | Violating | Needs review | Failed |
+| --- | ---: | ---: | ---: | ---: |
+| Fraud | 2 | 1 | 5 | 0 |
+| Legitimate | 14 | 0 | 2 | 0 |
+
+Fraud **precision was 100%** from one predicted violation, **recall was 12.5%** and **F1 was 22.2%**. Fraud triage was **6/8 (75.0%)**. Review was **7/24 (29.2%)**, including **2/16 (12.5%)** of historical legitimate postings. Definitive coverage was **17/24 (70.8%)**. Provider p50/p95 were **2.537/3.501 s**. Usage was **33,729 input and 2,641 billed output tokens**, with zero reported reasoning tokens. Usage-derived cost was **$0.093868**, or **$3.911 per 1,000**. The journal recorded **$0.612556** of maximum reservations.
+
+### Semantic evidence review
+
+- The lone §4 violation was substantively grounded. The ad promised $400–$500 per day for one to two hours of work without experience. The same output also cited §5. The quote substantiates compensation, while the §5 rationale relies on the absent employer profile/name. This record resembles a selection example and shares its masked URL. Exact deduplication missed that near-duplicate, limiting the independence of the single definitive true positive. Preserve the frozen sample and its denominator.
+- An email/CV submission quote supported uncertainty under §2. The address and link destination were unavailable, so the model left the historically fraudulent posting in review without inferring that the address was personal.
+- §5 reviews included missing identity, redacted contact and inconsistent industry or job location. An exact quote naming LabCorp supports a stated employer claim. Its authenticity was unresolved from the source alone, making the review plausible and potentially conservative. Missing-field rationale can be reasonable with no quote. Exact matching gives no measure of whether every applicable rule was found.
+- Two historically fraudulent postings were allowed. One described routine shipping and internal mail with no stated forwarding scheme or candidate-paid checks. The other included home-office equipment requirements without asking applicants to buy it and a plausible customer-service salary range. These are binary false negatives. The available source fields leave the historical fraud mechanism uncertain.
+
+Eight positives yield a 12.5-point recall swing per posting. Cue enrichment, the stratified class mix and near-duplicate risk limit generalization. These results give no production base rate or review-load estimate. No tuning followed the validation run. Reproduce the private aggregate score with `node evaluation/dist/run-independent-validation.js --score`. The authorized execution entry point was `node evaluation/dist/run-independent-validation.js --execute --approved-usd=0.85` and skips all recorded or uncertain dispatches.
+
+### Final model decision at the official approval checkpoint
+
+Select **OpenAI GPT-6.2 Sol, low effort, prompt v2, original v1 with strict evidence, one attempt and no escalation**. This is supported by complete structurally valid coverage on 75 selection and 24 independent validation postings, no observed exact-evidence failures in either cohort, successful application verification, and strong fraud triage relative to the paired Groq lane. The lower definitive recall in independent validation and the semantic limitations matter. The evidence favors a reliable policy baseline for the assignment, with modest cost and measured latency, while leaving substantial uncertainty about production enforcement.
+
+Keep review-plus-fallback as a prospective production strategy. On the available 57 pairs its replay had 57.1% fraud F1, 13 reviews, one terminal failure and $1.349 per 1,000, versus OpenAI's 46.2%, 36 reviews, no failures and $3.605 per 1,000. OpenAI triaged 8/9 historical fraud cases versus 6/9 for fallback. The evaluation-only decision prioritizes reproducible actual first-attempt behavior and high triage capture. The production proposal targets a cost and review-capacity tradeoff and still needs a representative live routing evaluation, semantic policy review and capacity testing. The Groq journal remains at 57/75 paired, with 18 unstarted until the provider reset. This secondary comparison does not block the official approval request.
+
+Official expected spend is approximately **$1.47** using the pooled 99-posting mean across the two OpenAI development cohorts. The separate cohort means project a **$1.44–$1.56** range for 400. The maximum reservation remains **$14.1056** under the fixed input and billed-output limits. The proposed approval ceiling is **$15**. The estimates use the verified December 18 price card and include no cache discounts. The actual holdout token and review distributions remain unknown.
+
+The selected profile is frozen in `evaluation/official-freeze.json` with file SHA-256 `40ff3a17bca27757af55857b45814bae4ad673f8ad3235cda0f1cf81c26a5011`. Offline checks reproduced the independent validation score, verified the freeze against the build, and rejected a reasoning-effort change. The frozen dependency install, lint, formatting, type checks, production build, 80 unit tests, 10 integration tests and six mock browser tests passed. The accepted live screenshots remain in the original private directory. Official holdout postings and gold remain unopened.
+
+## Phase 5C official evaluation
+
+1. Verify the approved configuration and private source before any dispatch. Confirm manifest uniqueness and class counts through aggregate checks. Verify prompt isolation, spending, drift and journal recovery with deterministic tests.
+2. Dispatch only under the approved SHA-256 `40ff3a17bca27757af55857b45814bae4ad673f8ad3235cda0f1cf81c26a5011` and **$15 ceiling**. Keep the journal outside the repository. Preserve prior attempts and reservation records on any resume.
+3. Lock and hash predictions before per-row gold analysis. Run the frozen scorer offline. Produce the reported confusion matrix and supplementary operational aggregates from the locked checkpoint.
+4. Document a small set of actual false positives and false negatives, with de-identified evidence excerpts, policy criteria and likely causes. Retain contributing private records in the restricted evaluator.
+5. Export only the aggregate report to the analyst workspace, keeping provenance visible. Check API and browser parity, capture screenshots on the mock stack, and document the Phase 6 proposal for separate approval.
+
+Preflight verified the freeze, pinned CSV checksum, 400 unique official IDs and historical composition of 100 fraud and 300 legitimate. The deterministic development exports contain no fixed IDs or exact matches to holdout content. The inference adapter serializes an allowlist of source fields and the posting ID, with no historical labels. All 79 targeted preflight tests passed. The frozen size cap leaves 397 provider-eligible inputs and three input-cap failures. The file-specific maximum reservation is **$10.254426**. The cap-wide reservation maximum remains **$14.1056**.
+
+The approved run keeps one dispatch per admitted record with a write-ahead reservation and no automatic retry or provider escalation. Groq development continuation uses its own existing $0.10 authorization and journal.
+
+### Completed 75-posting development comparison
+
+The remaining 18 Groq calls resumed after the recorded provider reset. The earlier waiting launcher was still idle after the reset, so it was stopped and its exit verified before starting the continuation against the same journal. All 18 calls validated with usage reports and cost **$0.00497884**. The full 44-call continuation retained the existing **$0.10** approval, used **$0.01233852** at published prices, and reserved **$0.06597202**. It recorded one structured-output failure in the earlier tranche. There are no remaining or ambiguous calls. Score offline with `node evaluation/dist/score-development-benchmark.js --include-phase-5` and redirect to a private file. The completed private score is saved as `evaluation/datasets/phase-5-score-complete.json`.
+
+The common 75-row population has **14 historical fraud and 61 legitimate**. A and B are independently measured first attempts. C through E are paired offline routing replays. Matrix cells are in Allowed / Violating / Review / Failed order.
+
+| Strategy | Fraud cells | Legitimate cells | Precision / recall / F1 | Review | Fraud triage | Legitimate review | Failed / evidence failures | USD / 1,000 |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| A · Groq | 3 / 3 / 6 / 2 | 42 / 0 / 17 / 2 | 100.0% / 21.4% / 35.3% | 23 (30.7%) | 9/14 | 17/61 | 4/75 / 2/75 | 0.277 |
+| B · OpenAI | 1 / 4 / 9 / 0 | 17 / 1 / 43 / 0 | 80.0% / 28.6% / 42.1% | 52 (69.3%) | 13/14 | 43/61 | 0/75 / 0/75 | 3.589 |
+| C · Review escalation | 4 / 3 / 5 / 2 | 43 / 1 / 15 / 2 | 75.0% / 21.4% / 33.3% | 20 (26.7%) | 8/14 | 15/61 | 4/75 / 2/98 | 1.360 |
+| D · Review plus fallback | 4 / 5 / 5 / 0 | 43 / 1 / 16 / 1 | 83.3% / 35.7% / 50.0% | 21 (28.0%) | 10/14 | 16/61 | 1/75 / 2/101 | 1.511 |
+| E · Risk-aware | 2 / 5 / 7 / 0 | 32 / 1 / 27 / 1 | 83.3% / 35.7% / 50.0% | 34 (45.3%) | 12/14 | 27/61 | 1/75 / 2/114 | 2.088 |
+
+| Strategy | Input / billed output / reasoning tokens | Known usage USD | Provider p50/p95 | Scheduler-to-outcome p50/p95 |
+| --- | --- | ---: | --- | --- |
+| A · Groq | 97,573 / 11,647 / 4,655 | 0.02078033 | 1.209 / 4.570 s | 59.260 / 62.705 s |
+| B · OpenAI | 91,487 / 8,619 / 0 | 0.269164 | 2.452 / 2.958 s | 2.453 / 2.959 s |
+| C · Replay equivalent | 125,370 / 14,208 / 4,655 | 0.10198433 | — | — |
+| D · Replay equivalent | 128,977 / 14,621 / 4,655 | 0.11332833 | — | — |
+| E · Replay equivalent | 143,631 / 16,017 / 4,655 | 0.15659633 | — | — |
+
+Groq's original lane recorded admission wait p50/p95 of 8 ms / 58.708 s over the combined cohort. The resumed lane's rate scheduling was tracked outside harness admission. The external scheduler p50/p95 were 56.260 / 58.982 s across the combined journal. The scheduler-to-outcome distribution sums per-row external wait and harness time before calculating percentiles. OpenAI's admission and external wait p50/p95 were 0/0 ms. The evaluator has no application queue. One Groq HTTP 400 lacked usage and remains visible; it flows through the replays as an unpriced attempt. Billed output includes reported reasoning tokens.
+
+C escalates 23 reviews, losing one fraud triage case and adding one historical false positive relative to A. D adds three validation fallbacks and recovers two definitive fraud results relative to C. It captures 10/14 for triage compared with OpenAI's 13/14. E adds 13 risk escalations, triages two additional fraud postings and sends 11 more legitimate postings to review than D, with equal F1 and higher replay cost. Keep D as a candidate for an independent live test and retain the originally approved first-attempt configuration as the official reference.
+
+### Official execution receipt
+
+The single authorized run completed on December 19, 2026 between 14:22:16 and 14:58:58 UTC. It accounted for 400 postings, with **397 successful first attempts**, **three input-cap failures** and zero retries, escalation, missing usage, unresolved or unstarted entries. Usage-derived spending was **$1.559240** against the approved **$15** ceiling. The journal's conservative reservation was **$10.254426**.
+
+The locked journal SHA-256 is `25672aa4bf4aacd0b918e468c8d832791f2059bb028218cb64e57cf8c822485f`. Reported use was 562,415 input and 43,441 billed output tokens, with zero reported reasoning tokens. The same frozen scorer reproduced the saved private score byte for byte. The offline aggregate export also reproduced byte for byte and matched the application fixture exactly. [Score, timing and offline commands](../../RESULTS.md#official-results)
+
+The full four-column matrix reports precision of 58.5%, recall of 24.0%, F1 of 34.0%, fraud triage recall of 66.0%, and a 30.8% manual review rate. Exact evidence and structured output passed on every call. Semantic examples distinguish policy ambiguity, unsupported interpretations and insufficient source evidence. The frozen configuration was retained throughout. The holdout is now available for audit and remains ineligible for development. [Error analysis and next phase](../../RESULTS.md#misclassification-analysis)
+
+### Phase 5C verification and stop point
+
+The final local checks passed the frozen install, lint, formatting, type checks, production build, Compose validation, 80 unit tests, 10 integration tests and seven browser tests. The PostgreSQL database guards and the PostgreSQL/Redis restart passed. The mobile Evaluation matrix needed a constrained grid track and tighter padding. The final browser run verified the aggregate matrix, headline metrics, usage cost and mobile layout. It captured `test-results/phase5c-screenshots/official-1440.png` and `official-375.png`. The existing Phase 5B live screenshots and the private development checkpoints are preserved. No provider inference was incurred by the regression or reproduction.
+
+Phase 5C is closed with the official journal read-only and the finalized results available through the aggregate Evaluation workspace. The next checkpoint is a separately approved Phase 6 walkthrough and development-only production-validation proposal. [Phase 6 scope](../../RESULTS.md#limitations-and-phase-6-proposal)

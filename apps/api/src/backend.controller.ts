@@ -16,7 +16,6 @@ import {
   backendZod,
   backfillSchema,
   batchSchema,
-  evaluationReportsSchema,
   jobsQuerySchema,
   submissionsQuerySchema,
   pageSchema,
@@ -29,6 +28,7 @@ import {
   submissionSchema,
   versionSchema,
 } from '@gatekeeper/contracts'
+import { workspaceEvaluationReportsSchema } from '@gatekeeper/contracts/evaluation-reports'
 import { Access, AccessGuard, Actor, Identity } from './access.js'
 import { BackendService } from './backend.service.js'
 import { openApi } from './openapi.js'
@@ -232,7 +232,7 @@ export class BackendController {
   @Get('evaluation-reports')
   @Access('analyst')
   reports() {
-    return evaluationReportsSchema.parse(reports)
+    return workspaceEvaluationReportsSchema.parse(reports)
   }
 
   @Get('evaluations')

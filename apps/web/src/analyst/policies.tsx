@@ -181,8 +181,13 @@ function PolicyVersions({
           {({ items, next }) => (
             <>
               {items.length ? (
-                <div className="table-scroll">
-                  <table>
+                <div
+                  className="table-scroll"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Policy versions"
+                >
+                  <table className="policy-versions-table">
                     <thead>
                       <tr>
                         <th>Version and title</th>
@@ -712,72 +717,101 @@ function Comparison({
                   [...from.sections, ...to.sections].map(({ key }) => key),
                 ),
               ]
+              const changes = keys.map((key) => {
+                const left = from.sections.find(
+                  (section) => section.key === key,
+                )
+                const right = to.sections.find((section) => section.key === key)
+                const leftReview =
+                  from.outputRules.reviewOnlySections.includes(key)
+                const rightReview =
+                  to.outputRules.reviewOnlySections.includes(key)
+                const change = !left
+                  ? 'ADDED'
+                  : !right
+                    ? 'REMOVED'
+                    : left.title !== right.title ||
+                        left.rule !== right.rule ||
+                        leftReview !== rightReview
+                      ? 'CHANGED'
+                      : 'UNCHANGED'
+                return { key, left, right, leftReview, rightReview, change }
+              })
+              const changed = changes.filter(
+                ({ change }) => change !== 'UNCHANGED',
+              ).length
+              const ordered = changes.toSorted(
+                (a, b) =>
+                  Number(a.change === 'UNCHANGED') -
+                  Number(b.change === 'UNCHANGED'),
+              )
               return (
-                <div className="table-scroll">
-                  <table className="comparison-table">
-                    <thead>
-                      <tr>
-                        <th>Change</th>
-                        <th>{from.version}</th>
-                        <th>{to.version}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {keys.map((key) => {
-                        const left = from.sections.find(
-                          (section) => section.key === key,
-                        )
-                        const right = to.sections.find(
-                          (section) => section.key === key,
-                        )
-                        const leftReview =
-                          from.outputRules.reviewOnlySections.includes(key)
-                        const rightReview =
-                          to.outputRules.reviewOnlySections.includes(key)
-                        const change = !left
-                          ? 'ADDED'
-                          : !right
-                            ? 'REMOVED'
-                            : left.title !== right.title ||
-                                left.rule !== right.rule ||
-                                leftReview !== rightReview
-                              ? 'CHANGED'
-                              : 'UNCHANGED'
-                        return (
-                          <tr key={key}>
-                            <th>
-                              <strong>{key}</strong>
-                              <small>
-                                <Badge value={change} />
-                              </small>
-                            </th>
-                            {[
-                              { section: left, review: leftReview },
-                              { section: right, review: rightReview },
-                            ].map(({ section, review }, index) => (
-                              <td key={index}>
-                                {section ? (
-                                  <>
-                                    <strong>{section.title}</strong>
-                                    <p>{section.rule}</p>
-                                    {review && <small>Review-only</small>}
-                                  </>
-                                ) : (
-                                  '—'
-                                )}
-                              </td>
-                            ))}
-                          </tr>
-                        )
-                      })}
-                      <tr>
-                        <th>Exceptions</th>
-                        <td>{from.exceptions.join('\n') || '—'}</td>
-                        <td>{to.exceptions.join('\n') || '—'}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+                <>
+                  <p className="panel-body muted">
+                    {changed} of {changes.length} sections changed. Review the
+                    exceptions below.
+                  </p>
+                  <div
+                    className="table-scroll"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Policy section changes"
+                  >
+                    <table className="comparison-table">
+                      <thead>
+                        <tr>
+                          <th>Change</th>
+                          <th>{from.version}</th>
+                          <th>{to.version}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {ordered.map(
+                          ({
+                            key,
+                            left,
+                            right,
+                            leftReview,
+                            rightReview,
+                            change,
+                          }) => {
+                            return (
+                              <tr key={key}>
+                                <th>
+                                  <strong>{key}</strong>
+                                  <small>
+                                    <Badge value={change} />
+                                  </small>
+                                </th>
+                                {[
+                                  { section: left, review: leftReview },
+                                  { section: right, review: rightReview },
+                                ].map(({ section, review }, index) => (
+                                  <td key={index}>
+                                    {section ? (
+                                      <>
+                                        <strong>{section.title}</strong>
+                                        <p>{section.rule}</p>
+                                        {review && <small>Review-only</small>}
+                                      </>
+                                    ) : (
+                                      '—'
+                                    )}
+                                  </td>
+                                ))}
+                              </tr>
+                            )
+                          },
+                        )}
+                        <tr>
+                          <th>Exceptions</th>
+                          <td>{from.exceptions.join('\n') || '—'}</td>
+                          <td>{to.exceptions.join('\n') || '—'}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )
             }}
           </QueryState>
