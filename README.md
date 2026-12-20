@@ -1,6 +1,25 @@
 # Gatekeeper
 
-Gatekeeper is a policy-driven Trust & Safety workspace for job marketplaces. It includes a status page, authenticated classification and policy API, asynchronous worker, published policy v1, and isolated EMSCAD development and evaluation tooling.
+Gatekeeper is a Trust & Safety workspace that labels job postings against a published recruitment fraud policy and shows analysts the source evidence behind each decision. It was built for the ALICE Full Stack AI Engineer take-home assignment.
+
+**Hosted demo** [gatekeeper.jackylenghia.com](https://gatekeeper.jackylenghia.com/)
+
+The status page is public. The [analyst workspace](https://gatekeeper.jackylenghia.com/workspace) requires a separately shared demo account. The hosted app uses synthetic postings and mock inference. The Evaluation workspace displays the saved results of the separate live benchmark.
+
+## What to review
+
+| Engineering decision | What to inspect |
+| --- | --- |
+| **Policy changes without code changes** | The live OpenAI demo changed the same synthetic posting from `ALLOWED` under v1 to `VIOLATING` after publishing a new rule and running a backfill. Both decisions remain in immutable history. [Live policy change](RESULTS.md#runtime-policy-adaptation) |
+| **Evidence you can inspect** | The labeling harness reads the pinned policy at runtime and returns structured output. It checks section references and exact source quotes. The analyst UI jumps to the verified source span. Semantic support still requires judgment. |
+| **Durable, bounded processing** | Next.js, NestJS, BullMQ, and PostgreSQL support authenticated single and batch submissions, result reuse, retry and recovery, and provider rate and spend reservations. [API](docs/api.md) |
+| **Evaluation and production trade-offs** | The fixed 400-posting holdout stays isolated from tuning. A separate 75-posting comparison distinguishes measured provider calls from routing replays. The AWS design sizes live traffic and backfills separately and explains how review workload affects cost. [Results](RESULTS.md) · [Production design](DESIGN.md) |
+
+### Reviewer walkthrough
+
+1. In **Job Postings**, open a synthetic decision and inspect its rationale, cited rules, and source text. Published policy versions and the backfill controls are under **Policies**.
+2. In **Evaluation**, open **Official evaluation**, **Model comparison**, and **Error analysis**. The live holdout measured **58.5% fraud precision**, **24.0% recall**, and **34.0% F1**. Fraud triage recall was **66.0%**. Usage-derived inference cost was **$3.90 per 1,000 submitted postings**. Scheduler-to-outcome p50/p95 was **2.819/30.260 s** in the evaluator. [Confusion matrix, limitations, and nine errors](RESULTS.md)
+3. Read [Part A](DESIGN.md) for the proposed AWS design at 200,000 postings per day, fivefold peaks, six-million-posting backfills, and 10× growth. The 60-second production target is a design goal that still needs a load test.
 
 ## Run locally
 
@@ -13,8 +32,6 @@ docker compose up --build
 
 Open [Gatekeeper](http://127.0.0.1:3000/). The initial dataset count is zero until an import completes. Configure port and bind address with [.env.example](.env.example). PostgreSQL, Redis, the API and the worker use private networks. The migration service applies pending migrations and seeds v1 before application services start. PostgreSQL and Redis use named volumes. `docker compose down` stops the stack and preserves both volumes.
 
-For a Git-based Coolify stack, use the root build context and `docker-compose.yml`. Set the required secrets in Coolify and route the web domain to port 3000 on the web service. Internal services need no domains or host ports. Adjust the web port mapping to suit the server's proxy configuration. The status page shows infrastructure and aggregate data. The status page uses the foundation endpoints. Analyst access and the API roles are documented in [Backend API](docs/api.md). Coolify deployment remains untested.
-
 ## Analyst workspace
 
 Open `/workspace` for the analyst application. The system status page remains at `/`. The workspace covers posting searches, exact evidence investigation, review, policy editing and publishing, backfills, processing and evaluation.
@@ -23,7 +40,7 @@ Add individual accounts in the private Compose environment before using browser 
 
 Local loopback HTTP needs no public origin configuration. On an HTTPS proxy, set `GATEKEEPER_WEB_ORIGIN` to the exact public origin, without a path. Session cookies are HTTP-only, SameSite Strict and Secure under HTTPS. Sessions expire after eight hours. Rotate the account's sign-in key, backend token, or signing key to invalidate existing cookies. Logout removes the browser cookie. See [Backend and browser session contract](docs/api.md).
 
-The Evaluation workspace shows the completed official benchmark and its confusion matrix alongside development, replay, synthetic and live application reports. Only aggregate metrics are served. The isolated mock verification command `pnpm test:phase3` runs the authenticated browser journey and writes screenshots to `test-results/phase4-screenshots/` and `test-results/phase5c-screenshots/`. It creates and discards test credentials and volumes. [Official results and offline reproduction](RESULTS.md)
+The Evaluation workspace shows the completed official benchmark and its confusion matrix alongside development, replay, synthetic and live application reports. Only aggregate metrics are served. The isolated mock verification command `pnpm test:phase3` runs the authenticated browser journey and writes screenshots to `test-results/phase4-screenshots/` and `test-results/phase6-screenshots/`. It creates and discards test credentials and volumes. [Official results and offline reproduction](RESULTS.md)
 
 ## Phase 3 backend and policy demo
 
@@ -155,14 +172,6 @@ Resume the authorized development-only Groq checkpoint with `node evaluation/dis
 With separate live-smoke approval, `GATEKEEPER_APPROVED_LIVE_APP=1 bash scripts/verify-phase5-live.sh` exercises the synthetic browser workflow using the local OpenAI key. It creates a disposable loopback-only project and privately saves screenshots, live traces and the provider ledger under the ignored evaluation datasets directory. It leaves the default Compose configuration in mock mode.
 
 The approved official run has finished. Use the locked journal and [offline scoring commands](RESULTS.md#offline-reproduction) to reproduce the results without contacting either provider.
-
-## Production design and review walkthrough
-
-Read [Part A production design](DESIGN.md) for the proposed AWS topology, capacity assumptions and operating economics. Use Overview for persisted activity, Evaluation for the official benchmark and paired development strategies, and Documentation for the repository guides. Job Postings and Review Queue link to decisions and exact source evidence.
-
-For the policy adaptation walkthrough, run the local synthetic demo, open its posting history, then compare the published policy versions. The local command defaults to mock inference. The measured three-call live demonstration and its results are recorded separately. [Policy demo](#phase-3-backend-and-policy-demo) · [Observed policy adaptation](RESULTS.md#runtime-policy-adaptation)
-
-The [Coolify checklist](docs/plans/phase-6-production-design-and-ui.md#coolify-deployment-checklist) covers the next approval checkpoint. The application ships aggregate reports and the repository guides. The restricted evaluator and its data stay outside the deployment project.
 
 ## Coolify demo deployment
 
