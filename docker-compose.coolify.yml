@@ -8,7 +8,7 @@ x-backend-environment: &backend-environment
   <<: *database-environment
   REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379/0
   NODE_ENV: production
-  CLASSIFICATION_MODE: mock
+  CLASSIFICATION_MODE: ${CLASSIFICATION_MODE:-mock}
   CLASSIFICATION_STRATEGY: ${CLASSIFICATION_STRATEGY:-openai-only}
   CLASSIFICATION_PROMPT: ${CLASSIFICATION_PROMPT:-recruitment-labeling-2}
   CLASSIFICATION_ESCALATE_RISK: ${CLASSIFICATION_ESCALATE_RISK:-false}
@@ -83,8 +83,15 @@ services:
     build:
       context: .
       target: worker
-    environment: *backend-environment
-    networks: [data]
+    environment:
+      <<: *backend-environment
+      CLASSIFICATION_BUDGET_ID: ${CLASSIFICATION_BUDGET_ID:-}
+      CLASSIFICATION_GROQ_CEILING_USD: ${CLASSIFICATION_GROQ_CEILING_USD:-0}
+      GROQ_API_KEY: ${COOLIFY_REVIEWER_GROQ_API_KEY:-}
+      GROQ_CONCURRENCY: ${GROQ_CONCURRENCY:-1}
+      GROQ_REQUESTS_PER_MINUTE: ${GROQ_REQUESTS_PER_MINUTE:-6}
+      GROQ_TOKENS_PER_MINUTE: ${GROQ_TOKENS_PER_MINUTE:-8000}
+    networks: [data, inference-egress]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -168,3 +175,4 @@ networks:
     internal: true
   data:
     internal: true
+  inference-egress:

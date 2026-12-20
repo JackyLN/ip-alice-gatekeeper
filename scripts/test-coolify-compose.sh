@@ -43,10 +43,32 @@ const { services, volumes } = JSON.parse(readFileSync(0, "utf8"))
 assert.deepEqual(Object.keys(volumes).sort(), ["postgres","redis"])
 for (const service of Object.values(services)) {
   assert(!service.ports?.length)
-  assert(!Object.keys(service.environment ?? {}).some((key) => key.endsWith("_API_KEY")))
+  assert(!Object.entries(service.environment ?? {}).some(([key, value]) => key.endsWith("_API_KEY") && value))
 }
 assert.equal(services.api.environment.CLASSIFICATION_MODE, "mock")
 assert.equal(services.worker.environment.CLASSIFICATION_MODE, "mock")
+assert.equal(services.worker.environment.CLASSIFICATION_GROQ_CEILING_USD, "0")
+'
+CLASSIFICATION_MODE=live CLASSIFICATION_STRATEGY=groq-only \
+  CLASSIFICATION_BUDGET_ID=ci-reviewer CLASSIFICATION_GROQ_CEILING_USD=0.10 \
+  COOLIFY_REVIEWER_GROQ_API_KEY=ci-placeholder "${compose[@]}" config --format json | node --input-type=module -e '
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+const { services, networks } = JSON.parse(readFileSync(0, "utf8"))
+for (const [name, service] of Object.entries(services)) {
+  assert(!service.ports?.length)
+  assert.deepEqual(
+    Object.keys(service.environment ?? {}).filter((key) => key.endsWith("_API_KEY")),
+    name === "worker" ? ["GROQ_API_KEY"] : [],
+  )
+  assert.equal(Object.hasOwn(service.networks, "inference-egress"), name === "worker")
+}
+assert(!networks["inference-egress"].internal)
+assert.equal(services.api.environment.CLASSIFICATION_MODE, "live")
+assert.equal(services.worker.environment.CLASSIFICATION_MODE, "live")
+assert.equal(services.worker.environment.CLASSIFICATION_STRATEGY, "groq-only")
+assert.equal(services.worker.environment.CLASSIFICATION_GROQ_CEILING_USD, "0.10")
+assert.equal(services.worker.environment.GROQ_API_KEY, "ci-placeholder")
 '
 source "$temp/test.env"
 "${test_stack[@]}" up --build --detach --wait

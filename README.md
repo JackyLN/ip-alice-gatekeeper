@@ -4,7 +4,7 @@ Gatekeeper is a Trust & Safety workspace that labels job postings against a publ
 
 **Hosted demo** [gatekeeper.jackylenghia.com](https://gatekeeper.jackylenghia.com/)
 
-The status page is public. The [analyst workspace](https://gatekeeper.jackylenghia.com/workspace) requires a separately shared demo account. The hosted app uses synthetic postings and mock inference. The Evaluation workspace displays the saved results of the separate live benchmark.
+The status page is public. The [analyst workspace](https://gatekeeper.jackylenghia.com/workspace) requires a separately shared demo account. Use synthetic postings in the hosted app. The workspace header shows whether inference is mock or live. The Evaluation workspace displays the saved results of the separate live benchmark.
 
 ## What to review
 
@@ -20,6 +20,13 @@ The status page is public. The [analyst workspace](https://gatekeeper.jackylengh
 1. In **Job Postings**, open a synthetic decision and inspect its rationale, cited rules, and source text. Published policy versions and the backfill controls are under **Policies**.
 2. In **Evaluation**, open **Official evaluation**, **Model comparison**, and **Error analysis**. The live holdout measured **58.5% fraud precision**, **24.0% recall**, and **34.0% F1**. Fraud triage recall was **66.0%**. Usage-derived inference cost was **$3.90 per 1,000 submitted postings**. Scheduler-to-outcome p50/p95 was **2.819/30.260 s** in the evaluator. [Confusion matrix, limitations, and nine errors](RESULTS.md)
 3. Read [Part A](DESIGN.md) for the proposed AWS design at 200,000 postings per day, fivefold peaks, six-million-posting backfills, and 10× growth. The 60-second production target is a design goal that still needs a load test.
+
+### Run a classification in the demo
+
+1. Sign in to the [analyst workspace](https://gatekeeper.jackylenghia.com/workspace) with the demo account shared with you. You only need your Gatekeeper login.
+2. In **Job Postings → Add posting**, enter a unique **Source ID** such as `reviewer-test-01` and set **Title** to `Synthetic warehouse assistant`. For **Description**, enter `Applicants must pay a $75 registration fee before we will schedule an interview.` Use fictional data only.
+3. Select **Save posting**, then **Classify posting → Submit classification**. Follow **Submission progress** until the job reaches a terminal state. Use a fresh Source ID for a new test because submitting an unchanged posting again can reuse a saved decision.
+4. Open the job to inspect **Execution attempts**. When the header says **Live inference**, the job shows the Groq model, token usage, latency, and usage-derived cost when available. Select **View posting** to inspect the decision, policy citation, and any verified evidence highlighted in the original text.
 
 ## Run locally
 
