@@ -115,7 +115,8 @@ async function deploy() {
   while (Date.now() < readyDeadline) {
     const health = await request(healthUrl).catch(() => null)
     if (revision.test(health?.revision ?? '')) receipt.live = health.revision
-    if (health?.status === 'ready' && health.revision === receipt.selected) return
+    if (health?.status === 'ready' && health.revision === receipt.selected)
+      return
     await sleep(5_000)
   }
   throw new DeploymentError(
