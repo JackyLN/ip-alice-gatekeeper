@@ -25,3 +25,44 @@ for (const width of [375, 768, 1440]) {
     ).toBeEnabled()
   })
 }
+
+test('publishes only the curated guides without a workspace session', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 375, height: 900 })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Documentation' }).click()
+  await expect(page).toHaveURL(/\/docs$/u)
+  await expect(
+    page.getByRole('heading', { name: 'Gatekeeper documentation' }),
+  ).toBeVisible()
+
+  const topics = page.getByRole('navigation', { name: 'Documentation pages' })
+  for (const title of [
+    'Try the demo',
+    'Architecture',
+    'Evaluation results',
+    'Run locally',
+    'API reference',
+  ]) {
+    await topics.getByRole('link', { name: title, exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+    await expect(topics.getByRole('link', { name: title })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(375)
+  }
+  await expect(page.getByRole('table')).toHaveCount(3)
+  await expect(
+    page.getByText('GET /v1/openapi.json', { exact: true }),
+  ).toBeVisible()
+  expect((await request.get('/docs/deployment/coolify')).status()).toBe(404)
+  expect((await request.get('/docs/results.md')).status()).toBe(404)
+  expect((await request.get('/api/workspace/execution')).status()).toBe(401)
+  await page.getByRole('link', { name: 'Analyst workspace' }).click()
+  await expect(page).toHaveURL(/\/sign-in$/u)
+})

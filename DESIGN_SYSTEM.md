@@ -38,3 +38,7 @@ Show active-policy classification counts and persisted processing states separat
 ## Workspace hierarchy
 
 The deep teal rail uses a pink inset to identify the current view. Cool neutral surfaces keep the operational tables distinct from navigation. Overview gives active-policy coverage the primary position and makes posting, review, and job counts direct links. Evaluation shows the official headline metrics before configuration details. Matrix cells use the same outcome meanings as badges and retain their column labels. Evidence keeps its amber highlight and verified source offsets.
+
+## Public documentation
+
+Keep the public guide readable in an article-width column with a persistent topic list on desktop and wrapped topic links on mobile. Use semantic Markdown for headings, ordered steps and reference tables. Publish reviewed content from the documentation catalog. The public guide can describe authenticated operations and link to the analyst workspace.

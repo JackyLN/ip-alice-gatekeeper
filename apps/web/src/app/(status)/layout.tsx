@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Activity, ShieldCheck } from 'lucide-react'
+import { Activity, BookOpen, ShieldCheck } from 'lucide-react'
 
 export const metadata = { title: 'System status | Gatekeeper' }
 
@@ -22,6 +22,9 @@ export default function StatusLayout({
         <nav aria-label="Primary navigation">
           <Link href="/" aria-current="page" className="nav-link">
             <Activity size={18} aria-hidden="true" /> System status
+          </Link>
+          <Link href="/docs" className="nav-link">
+            <BookOpen size={18} aria-hidden="true" /> Documentation
           </Link>
           <Link href="/workspace" className="nav-link">
             Analyst workspace

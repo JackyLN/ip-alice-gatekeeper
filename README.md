@@ -2,7 +2,7 @@
 
 Gatekeeper is a Trust & Safety workspace that labels job postings against a published recruitment fraud policy and shows analysts the source evidence behind each decision. It was built for the ALICE Full Stack AI Engineer take-home assignment.
 
-**Hosted demo** [gatekeeper.jackylenghia.com](https://gatekeeper.jackylenghia.com/)
+**Hosted demo** [gatekeeper.jackylenghia.com](https://gatekeeper.jackylenghia.com/) · [Public documentation](https://gatekeeper.jackylenghia.com/docs)
 
 The status page is public. The [analyst workspace](https://gatekeeper.jackylenghia.com/workspace) requires a separately shared demo account. Use synthetic postings in the hosted app. The workspace header shows whether inference is mock or live. The Evaluation workspace displays the saved results of the separate live benchmark.
 
