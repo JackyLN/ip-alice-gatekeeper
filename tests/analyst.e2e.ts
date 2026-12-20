@@ -36,7 +36,10 @@ async function capturePhase6(page: Page, name: string) {
   const viewport = page.viewportSize()
   for (const width of [1440, 1280, 768, 375]) {
     await page.setViewportSize({ width, height: 960 })
-    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.evaluate(() => {
+      window.scrollTo(0, 0)
+      document.querySelector('.analyst-workspace')?.scrollTo(0, 0)
+    })
     await noOverflow(page)
     await page.mouse.move(0, 0)
     await page.screenshot({
@@ -51,7 +54,13 @@ async function noOverflow(page: Page) {
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const width = document.documentElement.scrollWidth
+        const workspace = document.querySelector('.analyst-workspace')
+        const width = Math.max(
+          document.documentElement.scrollWidth,
+          workspace
+            ? workspace.scrollWidth + workspace.getBoundingClientRect().left
+            : 0,
+        )
         if (width <= innerWidth) return []
         const offenders = [
           ...document.querySelectorAll(
@@ -376,6 +385,7 @@ test('investigates exact evidence, publishes a revised draft and follows backfil
   await page.getByRole('button', { name: /Description · 3/u }).click()
   await expect(page.locator('#quote-0-0')).toBeFocused()
   await expect(page.locator('.selected-mark')).toHaveText(quote)
+  await expect(page.locator('.selected-mark')).toBeInViewport()
   await expect(page.getByRole('link', { name: /v1.*Allowed/u })).toBeVisible()
   await screenshot(page, '04-evidence-1440')
   await capturePhase6(page, 'evidence')
@@ -488,6 +498,26 @@ test('renders the official aggregate score on desktop and mobile', async ({
   )
   await expect(page.getByText('397/397', { exact: true })).toHaveCount(2)
   await capturePhase6(page, 'official-evaluation')
+  const workspace = page.locator('.analyst-workspace')
+  const rail = page.getByRole('navigation', { name: 'Primary navigation' })
+  const railTop = await rail.evaluate(
+    (element) => element.getBoundingClientRect().top,
+  )
+  await page.mouse.move(900, 750)
+  await page.mouse.wheel(0, 1000)
+  await expect
+    .poll(() => workspace.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  expect(
+    await rail.evaluate((element) => element.getBoundingClientRect().top),
+  ).toBe(railTop)
+  await expect(rail.getByRole('link', { name: 'Evaluation' })).toBeInViewport()
+  await page.screenshot({
+    path: 'test-results/phase6-screenshots/official-evaluation-scrolled-1440.png',
+    animations: 'disabled',
+  })
+  await workspace.evaluate((element) => element.scrollTo(0, 0))
   const sections = page.getByRole('navigation', { name: 'Evaluation sections' })
   const comparison = sections.getByRole('link', { name: 'Model comparison' })
   await comparison.focus()

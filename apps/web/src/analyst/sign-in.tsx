@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, LockKeyhole } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Brand, ErrorNotice } from './ui'
@@ -38,9 +38,6 @@ export function SignIn() {
         <Brand href="/" />
         <section className="panel login-panel">
           <header>
-            <span className="login-symbol">
-              <LockKeyhole size={19} />
-            </span>
             <h1>Sign in to Gatekeeper</h1>
             <p>Use your analyst account to open the workspace.</p>
           </header>

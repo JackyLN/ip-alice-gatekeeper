@@ -7,7 +7,6 @@ import {
   ClipboardList,
   Files,
   ScanEye,
-  ShieldCheck,
 } from 'lucide-react'
 import {
   datasetSummarySchema,
@@ -47,26 +46,31 @@ export function Overview({ analyst }: { analyst: boolean }) {
   const failed = data?.jobs
     .filter(({ status }) => status === 'FAILED')
     .reduce((sum, { _count }) => sum + _count, 0)
+  const total = dataset.data?.postings
+  // The two endpoints refresh independently. Wait for a coherent denominator.
   const coverage =
-    data && dataset.data?.postings
-      ? ((classified / dataset.data.postings) * 100).toFixed(1) + '%'
+    data && total && classified <= total
+      ? (classified / total) * 100
       : undefined
   const metrics = [
-    { name: 'Total postings', value: dataset.data?.postings, icon: Files },
     {
-      name: 'Classified under active policy',
-      value: data && classified,
-      icon: ShieldCheck,
-      detail: coverage
-        ? `${coverage} of postings · ${data?.activePolicy?.version ?? 'Policy unavailable'}`
-        : undefined,
+      name: 'Total postings',
+      value: total,
+      icon: Files,
+      href: '/workspace/postings',
     },
     {
       name: 'Needs review',
       value: data && (counts.NEEDS_REVIEW ?? 0),
       icon: ScanEye,
+      href: '/workspace/review',
     },
-    { name: 'Jobs in progress', value: pending, icon: ClipboardList },
+    {
+      name: 'Jobs in progress',
+      value: pending,
+      icon: ClipboardList,
+      href: '/workspace/processing',
+    },
   ]
   return (
     <>
@@ -79,19 +83,45 @@ export function Overview({ analyst }: { analyst: boolean }) {
           </Link>
         }
       />
-      <div className="metric-grid">
-        {metrics
-          .filter((item) => analyst || item.name === 'Total postings')
-          .map(({ name, value, icon: Icon, detail }) => (
-            <section className="panel metric" key={name}>
-              <header>
-                <span>{name}</span>
-                <Icon size={18} />
-              </header>
-              <strong>{value === undefined ? '—' : number(value)}</strong>
-              {detail && <small className="muted">{detail}</small>}
-            </section>
-          ))}
+      <div className={analyst ? 'overview-metrics' : 'metric-grid'}>
+        {analyst && (
+          <section className="coverage-panel" aria-labelledby="coverage-title">
+            <header>
+              <h2 id="coverage-title">Classification coverage</h2>
+              {data?.activePolicy && (
+                <span>Policy {data.activePolicy.version}</span>
+              )}
+            </header>
+            <strong>
+              {coverage === undefined ? '—' : `${coverage.toFixed(1)}%`}
+            </strong>
+            {coverage !== undefined && (
+              <progress
+                aria-labelledby="coverage-title"
+                max={100}
+                value={coverage}
+              />
+            )}
+            <p>
+              {data && total !== undefined
+                ? `${number(classified)} of ${number(total)} postings classified under the active policy.`
+                : 'Coverage unavailable'}
+            </p>
+          </section>
+        )}
+        <div className="overview-shortcuts">
+          {(analyst ? metrics : metrics.slice(0, 1)).map(
+            ({ name, value, icon: Icon, href }) => (
+              <Link href={href} className="panel metric" key={name}>
+                <div>
+                  <span>{name}</span>
+                  <strong>{value === undefined ? '—' : number(value)}</strong>
+                </div>
+                <Icon size={20} aria-hidden="true" />
+              </Link>
+            ),
+          )}
+        </div>
       </div>
       <div className="overview-grid">
         <section className="panel">

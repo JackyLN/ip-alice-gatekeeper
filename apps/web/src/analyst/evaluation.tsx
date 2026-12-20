@@ -279,11 +279,23 @@ function ReportPanel({
     ])
   return (
     <div className="stack evaluation-content">
-      <section className="panel panel-body stack">
-        <div>
-          <p className="muted">{typeName[report.kind]}</p>
+      <section
+        className={`panel panel-body stack${official ? ' official-score' : ''}`}
+      >
+        <div className="report-heading">
           <h2>{report.title}</h2>
+          <p className="muted">{typeName[report.kind]}</p>
         </div>
+        {headline.length > 0 && (
+          <dl className="metadata-grid evaluation-headline">
+            {headline.map(([key, value]) => (
+              <div key={key}>
+                <dt>{key}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         <dl className="metadata-grid">
           <div>
             <dt>Partition</dt>
@@ -310,16 +322,6 @@ function ReportPanel({
           </div>
         </dl>
         {report.note && <p className="notice">{report.note}</p>}
-        {headline.length > 0 && (
-          <dl className="metadata-grid evaluation-headline">
-            {headline.map(([key, value]) => (
-              <div key={key}>
-                <dt>{key}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
         <Link className="text-link" href={report.reportUrl ?? source}>
           {official
             ? 'Official results and methodology'
@@ -356,7 +358,13 @@ function ReportPanel({
                       {row === 'fraud' ? 'Fraud' : 'Legitimate'}
                     </th>
                     {counts.map((count) => (
-                      <td key={count}>{report.matrix![row][count]}</td>
+                      <td key={count}>
+                        <span
+                          className={`matrix-value${official ? ' matrix-' + count.toLowerCase() : ''}`}
+                        >
+                          {report.matrix![row][count]}
+                        </span>
+                      </td>
                     ))}
                   </tr>
                 ))}
